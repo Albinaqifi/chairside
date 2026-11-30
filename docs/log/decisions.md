@@ -2479,3 +2479,20 @@ architecture), `changed` (differs from the original files), `process`.
   well apart and is small. The task before it ran up to three times its estimate.
 - **Revisit if:** the receptionist trial (Q-09) wants the field only on this button; a visit never completed
   and read "In the chair now" for days confuses the desk (then an end to it, with E01-T10's Today screen).
+
+### D-127 · Next.js 16.4.6 as E00-T14, the dependency check green again (owner)
+- **Origin:** E01-T06h's builder, 2026-11-30 (`handoffs/E01-T06h.md`; `docs/progress/discovered.md`, the
+  2026-11-30 line): `pnpm audit --prod` failed on `next` 16.4.2 with 7 moderate advisories (vulnerable
+  `>=16.4.0 <=16.4.4`, patched `>=16.4.5`; paths `.>next` and `.>next-intl>next`). **Owner, 2026-11-30:** the
+  upgrade is its own task and pull request, apart from E01-T06h. The version is the builder's.
+- **What:**
+  - **E00-T14, new:** `next` and `eslint-config-next` exactly 16.4.6, `package.json` and the lockfile only,
+    each by `pnpm add`. Nothing under `src/`, `tests/`, `eslint-rules/` or `.github/` changes.
+  - **One copy of `next`:** `pnpm why next` finds one version, 16.4.6, for the app, `next-intl` 4.14.9 and
+    `better-auth` 1.7.7, so the second audit path needed no `next-intl` bump and no `overrides`.
+- **Why:** CI's audit step fails every pull request until `next` is patched (D-075). 16.4.6 is `latest` on
+  npm and past the 16.4.5 fix, so the lockfile takes the newest patch instead of the first one that passes.
+  D-116 held back a release three days old; 16.4.6 (2026-11-09) is three weeks old. The docs in
+  `node_modules/next/dist/docs/` carry no patch notes for `proxy.ts`, server actions or config, so the tests
+  are the check.
+- **Revisit if:** a check fails on the upgrade (the owner chooses a fix or another version); a new advisory.
