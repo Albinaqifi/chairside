@@ -408,7 +408,9 @@ test.describe('by keyboard alone (acceptance 2)', () => {
       await expect(open).toBeVisible();
       expect(await bookedOn(day)).toEqual([]);
 
-      // Tab from the field: each treatment's chip, then start, length and provider, then Book.
+      // Tab from the field: each treatment's chip, then the Day field, then start, length and
+      // provider, then Book. The date input is one stop however many parts the browser gives it
+      // (month, day, year, a picker button): a run of 'input day' counts once (E01-T06h).
       const chips = await open
         .getByRole('group', { name: t.treatment })
         .getByRole('button')
@@ -420,17 +422,22 @@ test.describe('by keyboard alone (acceptance 2)', () => {
         const focused = await page.evaluate(() => {
           const element = document.activeElement as HTMLElement | null;
           if (!element) return '';
+          // The attribute, not the property: a browser without date inputs reads the property as text.
+          if (element.tagName === 'INPUT' && element.getAttribute('type') === 'date') {
+            return `input ${element.getAttribute('name') ?? ''}`;
+          }
           return element.tagName === 'SELECT'
             ? `select ${element.getAttribute('name') ?? ''}`
             : (element.textContent ?? '').trim();
         });
-        reached.push(focused);
+        if (!(focused === 'input day' && reached.at(-1) === 'input day')) reached.push(focused);
         if (focused.startsWith('Book ')) break;
         // The first chip: Space presses it.
         if (reached.length === 1) await page.keyboard.press('Space');
       }
       expect(reached).toEqual([
         ...chips,
+        'input day',
         'select start',
         'select length',
         'select providerId',
