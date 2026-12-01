@@ -2496,3 +2496,32 @@ architecture), `changed` (differs from the original files), `process`.
   `node_modules/next/dist/docs/` carry no patch notes for `proxy.ts`, server actions or config, so the tests
   are the check.
 - **Revisit if:** a check fails on the upgrade (the owner chooses a fix or another version); a new advisory.
+
+### D-128 · E01-T06h Done: E01-T07 split in two, the week's read and layout first and the screen after; a week starts on Monday and shows Monday to Friday, a weekend day when open or busy
+- **Origin:** E01-T06h's Done pass and E01-T07's Ready pass, 2026-12-01 (PR #108; `handoffs/E01-T06h.md`,
+  `handoffs/E01-T07a.md`). **Owner, 2026-12-01:** tried E01-T06h, all fine. The split and the week's rules are
+  the architect's: nothing here is on agent rule 4's list.
+- **What:**
+  - **E01-T07 → E01-T07a and E01-T07b.** T07a: `readWeek`, `layoutWeek`, `weekStart`, the days shown, the
+    counts and the action `readCalendarWeek`, no screen (about 210 lines, Ready). T07b: the toggle, the
+    week's navigation, the grid and the click-through to a day (about 330 plus 60 for the drawer, Planned,
+    refined in T07a's Done pass). If T07b passes about 350 before the drawer's click-through, that part
+    becomes E01-T07c.
+  - **A week starts on Monday, always.** `clinic_hours` and `provider_breaks` count ISO weekdays; the clinic
+    has no setting and the texts are English only, so the outline's "follow the clinic's locale" is dropped.
+  - **Days shown:** Monday to Friday; Saturday and Sunday only when the clinic has hours that weekday or a
+    visit of any status falls on that day. The demo shows five days and has no weekend.
+  - **Each day is the day view's own `CalendarDayView`** (`layoutDay` per day, one transaction, seven calls
+    of `appointmentsOnDay`), so a count or a block cannot differ between the two views. Lanes are the union of
+    the days' providers in the provider list's order; the grid is the union of the days' grids.
+  - **The week has no breaks, "now" line, empty-slot click, booking or read on use:** the day view does
+    those; a click on a day or a visit opens it there, the visit's drawer included (`?open=<id>`).
+  - **The filter holds over Day and Week:** the demo's one `filt`.
+- **Why:** the outline's one task was a new read of seven days, a layout across them and a screen with a
+  toggle, navigation and a click-through that opens a drawer on another page, about 550 lines by the
+  estimates, and the scheduling tasks before it came to 0.8 to 3 times theirs. Reading the week with the day
+  view's own layout is the cheapest way to make the two agree. A Saturday column that is empty every week
+  would take a fifth of a small clinic's screen.
+- **Revisit if:** the receptionist trial (Q-09) wants a seven-day week, a Sunday start or the week's breaks;
+  staging shows the seven reads slow (then a range query in `scheduling`); a week left open and stale
+  misleads the desk (then a read on use, as the day's).
