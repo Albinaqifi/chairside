@@ -28,8 +28,11 @@ three Discovered lines of E00-T01 and E00-T05b (D-102). E01-T01a, E01-T01b, E01-
 come before T06b and T07, so a receptionist sees a patient list before Playwright and staging exist; T04c, T04d
 and T04e come before E01-T02a, which depends on them (D-087, D-093, D-096). T13 comes from
 E01-T05c's test (D-116): new advisories in Next.js and Zod turned the dependency check red, and the
-owner put the upgrade ahead of every other merge. The tasks sit in this file in the order before
-D-087, with T05a and T05b after T04e, and T12 and T13 last.
+owner put the upgrade ahead of every other merge. T14 is the same upgrade again, to Next.js 16.4.6
+(D-127, owner; no section of its own: D-127 and its handoff note are its text). T15 comes from T14's
+Done pass (2026-12-01): the Monday run in three browsers has been cut off by its 20-minute limit
+every week since 2026-11-02 (owner: not now, after the Next list). The tasks sit in this file in the
+order before D-087, with T05a and T05b after T04e, and T12 to T15 last.
 
 ---
 
@@ -1895,3 +1898,53 @@ into E01-T05c's branch, which comes after this merge (board, "Now").
 - [ ] `pnpm check`, `pnpm build` and `pnpm test:e2e` (Chromium, Firefox, WebKit) pass with no test
       changed but those two (D-117), and the pull request's CI run is green.
 - [ ] The run on `main` after the merge is green (the owner merges; read in this task's Done pass).
+
+### E00-T15 · The Monday run finishes: three browsers inside its time, the audit before them
+
+- **Role:** builder · **Risk:** normal (`.github/workflows/ci.yml` and the CI text in `CLAUDE.md`; no
+  area of `test-strategy.md`'s table) · **Depends on:** none (E00-T06a, E00-T06b, Done)
+- **Read:** D-075, D-078, D-100 · `CLAUDE.md` "CI" · `.github/workflows/ci.yml` (all) · the architect
+  section of `handoffs/E00-T15.md`
+
+**Why.** The weekly run on `main` (Mondays 05:17 UTC) is the only place all three browsers run on
+Linux, and the only check that finds a new advisory without a pull request (D-075, D-100). Its job has
+`timeout-minutes: 20`. The runs of 2026-11-02, 11-09, 11-16, 11-23 and 11-30 were all cut off at
+about 20 minutes, inside `pnpm test:e2e (Chromium, Firefox, WebKit)` (the last one: setup, check and
+build took 8 minutes, the journeys then 12 and were stopped), and the steps after it, both audit steps,
+were skipped. The last Monday run to reach its end was 2026-10-26 (red on the audit, D-116). A cut-off shows as `cancelled`, the
+answer of a newer push, so nobody was told. Found in E00-T14's Done pass (2026-12-01); owner: not now,
+after the Next list. Weight `data`: Linux's WebKit run of the D-093 check and the weekly audit are
+both blind meanwhile.
+
+**Do.**
+- Raise the job's limit for the weekly run only: `timeout-minutes` an expression, 45 when
+  `github.event_name` is `schedule` or `workflow_dispatch`, 20 otherwise (a pull request's Chromium run
+  takes about 16 minutes; it keeps its 20). Check that an expression is accepted there; if not, two
+  jobs sharing steps are more than this task: stop and say so.
+- Move both audit steps (`pnpm audit --prod`, then the printed full audit) to before
+  `pnpm test:e2e`, right after `pnpm build`, with the same conditions, so a cut-off or a red journey no
+  longer hides an advisory. Keep every step name exactly (the pipeline reads them, D-078).
+- Add `workflow_dispatch:` to `on:` and let it run all three browsers like the weekly run, so the owner
+  or a builder can start the full run by hand (`gh workflow run ci.yml --ref <branch>`). It needs no
+  input and no secret.
+- Update `CLAUDE.md` "CI" (and the comment at the top of `ci.yml`) to say it: the Monday run's limit,
+  the audit's place, the manual run.
+
+**Out of scope.** Splitting the journeys over several jobs or a matrix, more workers, making the suite
+faster or the flaky cases less flaky (those are on the Discovered list for E01-T11), changing the
+pull request run, a notice when a run is cut off, the `Monday` time. The seven dependency advisories in
+the full audit.
+
+**Acceptance.**
+- [ ] `ci.yml`'s weekly and manual runs have a 45-minute limit and a pull request's run keeps 20; the
+      file says so in a comment beside it (read in the diff).
+- [ ] Both audit steps come before `pnpm test:e2e` and keep their names and conditions; on a pull
+      request's CI run the order is visible and the run is green.
+- [ ] A manual run on the task's branch (`gh workflow run ci.yml --ref <branch>`, then the run's page)
+      runs `pnpm test:e2e (Chromium, Firefox, WebKit)` to its end, in a run that is not `cancelled`;
+      its conclusion is named in the handoff note. If GitHub refuses a manual run before the merge, say
+      so, and the first Monday run after the merge is read in the next architect pass instead.
+- [ ] `CLAUDE.md` "CI" and `ci.yml`'s header name the limit, the audit's place and the manual run;
+      `pnpm format:check` passes (the file's formatting) and no step name changed.
+- [ ] `git diff --name-only main...HEAD` names `.github/workflows/ci.yml`, `CLAUDE.md` and files under
+      `docs/` only.

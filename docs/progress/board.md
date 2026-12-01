@@ -9,7 +9,7 @@ States: `Planned` → `Ready` → `In progress` → `Built` → `Reviewed` → `
 ## Now
 
 - **Milestone:** M0 Foundation, with M1's first tasks (D-087)
-- **Next task to start:** `E01-T07a` is Ready: `/pipeline E01-T07a` once this planning pull request is merged (the week's read and layout, no screen; E01-T07b, the screen, is refined when it is Done). First, `/architect E00-T14`: its pull request 109 is merged and its row still reads Built (the Done pass is open). E00-T07f (Ready) and E00-T07c wait for the Render and monitor accounts (owner, D-109)
+- **Next task to start:** `E01-T07a` is Ready: `/pipeline E01-T07a` once this planning pull request is merged (the week's read and layout, no screen; E01-T07b, the screen, is refined when it is Done). E00-T14's Done pass is this pull request. E00-T07f (Ready) and E00-T07c wait for the Render and monitor accounts (owner, D-109)
 - **Decisions it waits on:** none (D-128 settled the week's days and Monday start; the stale edit form E01-T13 and the audit id fix E01-T12 wait until the end of E01, owner)
 
 ## Next (in order)
@@ -17,6 +17,7 @@ States: `Planned` → `Ready` → `In progress` → `Built` → `Reviewed` → `
 1. E00-T07f, then E00-T07c, once the owner has the Render and monitor accounts ("Owner actions"; not yet on 2026-10-11): E00-T07f needs no account but goes right before staging (owner, D-109); until then the rest of E01 goes first
 2. The rest of E01, in the epic's own order (D-087): E01-T07a, E01-T07b (E01-T07 split, D-128), then E01-T10, then E01-T08d (Ready: the closed days' double click, `message`; owner: at the end of E01, D-115), then E01-T11, then E01-T12 (the audit log's id case, `data`; owner, 2026-10-29: not now, before E07-T01), then E01-T13 (a stale edit form refused, `message`; owner, 2026-10-29: not now, before E02); E00-T06c before the first journey that sets "now" (D-100)
 3. E00-T12, before E02 (owner, 2026-10-03; D-102)
+4. E00-T15, the Monday run's time limit and its audit (Ready; `data`; owner, 2026-12-01: not now, after the Next list)
 
 ## Blocked
 
@@ -58,7 +59,8 @@ Fully specified. A task becomes Ready when its dependencies are Done, except the
 | E00-T07c | Staging on Render | builder + owner | critical | Planned | From E00-T07 (D-102). The smallest paid plans for the web, the worker and the database (owner, 2026-10-11, D-105); owner: the Render and monitor accounts next ("Owner actions", Q-07). A database that lowers Cyrillic (E01-T02a); the sign-in limit's client address (E00-T02); the setup link out of the host's logs (E00-T05b); the heartbeat's monitor and its timings, and the host's wait against the worker's 20 s (E00-T07b). The refusals' last gaps were E00-T07e; the library's origin check is E00-T07f, right before it (D-109). Refined when the owner has the accounts |
 | E00-T12 | The logger's net before messaging | builder | normal | Planned | Before E02 (owner, 2026-10-03): `URL` and `Buffer` values, the messaging and link names, the plurals of whole names (E00-T01, E00-T05b; D-102) |
 | E00-T13 | Next.js 16.4.2 and Zod 4.6.7: the dependency check green again | builder | normal | **Done** | Merged by the owner (PR #74). `next` and `eslint-config-next` 16.4.2, `zod` 4.6.7: `pnpm audit --prod` clean, the run on `main` green; the D-093 check kept on 16.4.2 by the owner's test-only answer (D-116, D-117). No leftover is work: three `none` Discovered lines struck. See `handoffs/E00-T13.md` |
-| E00-T14 | Next.js 16.4.6: the dependency check green again | builder | normal | **Built** | Owner, 2026-11-30 (D-127): `next` and `eslint-config-next` 16.4.2 → 16.4.6, `package.json` and the lockfile only; `pnpm audit --prod` clean, one copy of `next` for `next-intl` too. `pnpm check`, `pnpm build` green; e2e: run 1 three known flakes, run 2 all green (421 passed). See `handoffs/E00-T14.md` |
+| E00-T14 | Next.js 16.4.6: the dependency check green again | builder | normal | **Done** | Merged by the owner (PR #109), with no review or test pass of its own (the owner's task, D-127). `main` green (run 46445057153, the push). `next` and `eslint-config-next` 16.4.2 → 16.4.6, `package.json` and the lockfile only: `pnpm audit --prod` clean, one copy of `next` for `next-intl` too; e2e in three browsers green on the second full run. Leftovers: the Monday run, cut off by its 20-minute limit every week since 2026-11-02 → E00-T15 (`data`; owner: not now); the SWC path note → `README.md`. See `handoffs/E00-T14.md` |
+| E00-T15 | The Monday run finishes: three browsers inside its time, the audit before them | builder | normal | **Ready** | From E00-T14's Done pass (`data`): the weekly run's job stops at `timeout-minutes: 20` inside the three-browser journeys, so its audit steps never run. A 45-minute limit for it, the audits before the journeys, a manual run (`workflow_dispatch`). Owner, 2026-12-01: not now, after the Next list. See `handoffs/E00-T15.md` |
 
 ## E01 · Scheduling (M1)
 
@@ -274,6 +276,7 @@ Outline. Needs E07-T00.
 - E01-T06g · Restore in the drawer · merged 2026-11-03 (PR #104)
 - E01-T06d · A visit under way: "In the chair now" on the profile and the list · merged 2026-11-05 (PR #106)
 - E01-T06h · Book next visit, with a Day field in the booking drawer · merged 2026-12-01 (PR #108)
+- E00-T14 · Next.js 16.4.6: the dependency check green again · merged 2026-11-30 (PR #109)
 
 ## Owner actions (standing)
 
