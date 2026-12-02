@@ -115,7 +115,8 @@ src/worker/           The worker's entry point (index.ts, D-103): the queue and 
 src/i18n/             next-intl's request configuration, the locale (locale.ts: English, the 24-hour
                       clock) and the message file, en.json.
 src/lib/              Small shared pieces: clock, ids, logger, personal-fields, calendar-day (a day
-                      `YYYY-MM-DD`: isCalendarDay, dayInZone, addDays, isoWeekday; D-108).
+                      `YYYY-MM-DD`: isCalendarDay, dayInZone, addDays, isoWeekday,
+                      weekStart; D-108).
 src/ui/               shadcn/ui components restyled to the tokens, the logo, the fonts, cn().
 tests/integration/    Tests against real PostgreSQL, including the tenant meta-test.
 tests/e2e/            End-to-end journeys and checks in real browsers (Playwright, playwright.config.ts):

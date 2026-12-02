@@ -2525,3 +2525,20 @@ architecture), `changed` (differs from the original files), `process`.
 - **Revisit if:** the receptionist trial (Q-09) wants a seven-day week, a Sunday start or the week's breaks;
   staging shows the seven reads slow (then a range query in `scheduling`); a week left open and stale
   misleads the desk (then a read on use, as the day's).
+
+### D-129 · A demo copy on Vercel is kept and the repository stays public (owner); staging and production stay on Render
+- **Origin:** E01-T07a's Done pass, 2026-12-02: its reviewer saw a Vercel check on the pull requests; the
+  repository's visibility was found while looking. **Owner, 2026-12-02:** keep the copy as a demo; keep the
+  repository public. (The architect had recommended removing the copy and making the repository private.)
+- **What:**
+  - The owner's Vercel project, with a preview per pull request, is a **demo**:
+    invented data only, never a real patient or a real person's contact details, no real message provider or
+    AI key. It runs no worker. It is not staging or production, which stay Render in Frankfurt (D-007, D-105).
+    No task or check depends on it; "green" is CI's `Check`, not Vercel's.
+  - **The GitHub repository is public.** Replaces "private" in D-014, D-075 and Q-16. No secret is ever
+    committed, as before (no `.env` file is in the history, by file names). The README's development passwords
+    are public, so no database reachable from the internet holds a login with one, the demo's included.
+  - CI minutes cost nothing on a public repository, and `main` can now be protected on GitHub Free (R-34).
+- **Why:** the owner's choice.
+- **Revisit if:** anything real would go near the demo; before the first real clinic (E07-T09: whether the
+  repository goes private and the demo goes).

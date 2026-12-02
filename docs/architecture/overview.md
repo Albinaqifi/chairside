@@ -179,6 +179,9 @@ them.
 
 Production credentials never exist on a development machine or in an agent session (D-044).
 
+Outside these four, a demo copy of the web runs on Vercel (D-129): invented data only, no worker, no
+real provider or AI key. Nothing depends on it.
+
 ## Things that keep it running
 
 - Health endpoint for the host, `/api/health` (E00-T07a): the database answers through a login that
