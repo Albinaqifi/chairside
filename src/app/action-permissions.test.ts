@@ -125,6 +125,7 @@ const ACTIONS: Record<string, Record<string, ScopeRow | 'userAction'>> = {
   'src/app/(auth)/choose-clinic/actions.ts': { chooseClinic: 'userAction' },
   'src/app/(staff)/calendar/actions.ts': {
     readCalendarDay: 'Calendar, patients, booking',
+    readCalendarWeek: 'Calendar, patients, booking', // E01-T07a: the week view's read
     bookAppointment: 'Calendar, patients, booking', // E01-T05a: every role books
   },
   // E01-T06a: every role changes an appointment's status.

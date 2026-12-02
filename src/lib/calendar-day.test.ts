@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, dayInZone, isCalendarDay, isoWeekday } from './calendar-day';
+import { addDays, dayInZone, isCalendarDay, isoWeekday, weekStart } from './calendar-day';
 
 // The day helpers, without a time library and never in the computer's own time zone. Moved with
 // the helpers (E01-T04a, D-108), none dropped: the first two groups from src/db/seed/seed-day.test.ts
@@ -54,6 +54,40 @@ describe('days of the calendar', () => {
   it('refuse to count from something that is not a day', () => {
     expect(() => addDays('2026-02-30', 1)).toThrow(RangeError);
     expect(() => isoWeekday('next monday')).toThrow(RangeError);
+  });
+});
+
+describe("weekStart: the Monday of the day's week (E01-T07a, D-128)", () => {
+  // No zone: a day is a date of the calendar, and its week is counted in UTC.
+  it('is the same Monday for every day from that Monday to its Sunday', () => {
+    for (let n = 0; n < 7; n += 1) {
+      const day = addDays('2026-10-19', n);
+      expect(weekStart(day), day).toBe('2026-10-19');
+    }
+    expect(weekStart(addDays('2026-10-19', 7))).toBe('2026-10-26');
+  });
+
+  it.each([
+    { what: 'a Monday: its own start', day: '2026-10-26', monday: '2026-10-26' },
+    { what: 'a Sunday: the Monday six days before', day: '2026-10-25', monday: '2026-10-19' },
+    { what: 'a week across a month', day: '2026-10-01', monday: '2026-09-28' },
+    { what: 'the leap day, a Tuesday', day: '2028-02-29', monday: '2028-02-28' },
+    { what: 'the Sunday after the leap day', day: '2028-03-05', monday: '2028-02-28' },
+    {
+      what: 'the first days of a year, in the week of the year before',
+      day: '2027-01-01',
+      monday: '2026-12-28',
+    },
+    { what: 'the first day of the calendar, a Monday', day: '0001-01-01', monday: '0001-01-01' },
+    { what: 'the first Sunday of the calendar', day: '0001-01-07', monday: '0001-01-01' },
+    {
+      what: 'the last day of the calendar, a Friday',
+      day: '9999-12-31',
+      monday: '9999-12-27',
+    },
+  ])('$what: $day is in the week of $monday', ({ day, monday }) => {
+    expect(weekStart(day)).toBe(monday);
+    expect(isoWeekday(monday)).toBe(1);
   });
 });
 

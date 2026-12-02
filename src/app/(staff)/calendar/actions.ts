@@ -13,6 +13,8 @@ import { email, FIRST_LANGUAGE, name, phone } from '../patients/new/patient-fiel
 import { LENGTH_MAX, minutesOfStart } from './booking-choices';
 import { isShownDay, type CalendarRead } from './day';
 import { ownProvider, readDay } from './read-day';
+import { readWeek } from './read-week';
+import type { CalendarWeekRead } from './week';
 
 /**
  * The calendar's day (E01-T04a): the page reads it with forPage, the day its address asks for or
@@ -32,6 +34,22 @@ export const readCalendarDay = staffRead(
     view: await readDay(tx, input.day, now),
     ownProviderId: await ownProvider(tx, staff.user.id),
     treatmentTypes: await scheduling.activeTreatmentTypes(tx),
+  }),
+);
+
+/**
+ * The calendar's week (E01-T07a, D-128): the week of the day asked for, or of the clinic's today,
+ * with the provider the reader's membership is linked to. The page of the week view (E01-T07b) reads
+ * it with forPage. As the day's read: calendar.manage, and no audit row (D-098).
+ */
+export const readCalendarWeek = staffRead(
+  {
+    permission: 'calendar.manage',
+    input: z.object({ day: z.string().refine(isShownDay).nullable() }),
+  },
+  async ({ input, tx, staff, now }): Promise<CalendarWeekRead> => ({
+    week: await readWeek(tx, input.day, now),
+    ownProviderId: await ownProvider(tx, staff.user.id),
   }),
 );
 

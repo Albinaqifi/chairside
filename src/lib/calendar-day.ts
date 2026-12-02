@@ -51,6 +51,14 @@ export function isoWeekday(day: CalendarDay): number {
   return new Date(startOfDay(day)).getUTCDay() || 7;
 }
 
+/**
+ * The Monday of the day's week: a week runs Monday to Sunday, as the ISO weekdays count it, in every
+ * clinic (D-128). A Monday is its own.
+ */
+export function weekStart(day: CalendarDay): CalendarDay {
+  return addDays(day, 1 - isoWeekday(day));
+}
+
 function startOfDay(day: CalendarDay): number {
   if (!isCalendarDay(day)) throw new RangeError('calendar-day: needs a day as YYYY-MM-DD');
   return Date.parse(`${day}T00:00:00Z`);
