@@ -72,3 +72,6 @@ D-087; the architect weighs them when it reads them. The lines below moved here 
 - 2026-12-02 · E01-T07b · `slice` · Two more e2e cases failed once each in full local runs and passed alone or in the next run: `provider-edit.spec.ts:304` (WebKit, the double click on Make inactive) and `appointment-drawer.spec.ts:203` (Firefox, the six status changes). → E01-T11.
 - 2026-12-02 · E01-T07b · `none` · Review: a visit that overlaps a break is drawn in part of its lane in the week view, which draws no break (`lane` / `lanes` are the day view's, as the task says).
 - 2026-12-02 · E01-T07b · `none` · Review: `CLAUDE.md`'s list under `tests/e2e/` does not name `calendar-week.spec.ts`.
+- 2026-12-02 · E01-T07b · `none` · Tester: a slow double click on the week's Day toggle lands on New appointment (the same place in the Day view) and opens the booking drawer; on a week visit a drawer opens on the day. Nothing is written.
+- 2026-12-02 · E01-T07b · `none` · Tester: a 5-minute visit is 2.75 px high in the week view; no name shows and a pointer can hardly hit it.
+- 2026-12-02 · E01-T07b · `none` · Tester: a closed day's long label with no spaces runs into the next week header; at 390 px the Day view's header group (`min-w-80`) makes the page scroll to 584 px.

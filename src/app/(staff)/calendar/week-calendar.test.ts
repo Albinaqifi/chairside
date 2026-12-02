@@ -7,11 +7,13 @@ import { LOCALE } from '@/i18n/locale';
 import type { CalendarDay } from '@/lib/calendar-day';
 import type { AppointmentStatus, DayAppointment, Provider } from '@/modules/scheduling';
 import type { ClosedDay, OpeningHours } from '@/modules/tenancy';
+import { CalendarViews } from './calendar-views';
 import { layoutDay } from './day';
 import { firstChoice, type ColumnChoice } from './filter';
 import { ViewToggle } from './view-toggle';
 import { daysOfWeek, layoutWeek, type CalendarWeekView } from './week';
 import { WeekCalendar } from './week-calendar';
+import { WeekScreen } from './week-screen';
 import { weekShown } from './week-shown';
 
 // E01-T07b: the week as the server sends it, with next-intl's provider as the root layout gives it.
@@ -406,5 +408,71 @@ describe('the grid and its visits', () => {
     const nobody = render(week({ providers: [] }));
     expect(text(nobody)).toContain(messages.calendar.noProviders);
     expect(text(nobody)).toContain('0 appointments · 0 chairs');
+  });
+});
+
+// Added by the tester (E01-T07b): what no case above renders.
+describe('the week screen, from the choice held above it', () => {
+  const view = week({
+    rows: [MONDAY_ROW, { day: '2031-03-03', row: visit('2031-03-03', SECOND, 10 * H) }],
+  });
+
+  /** The screen as the page mounts it, for a member linked to this provider or to none. */
+  function screen(ownProviderId: string | null): string {
+    const children = createElement(WeekScreen, { week: view, asked: null });
+    const views: ComponentProps<typeof CalendarViews> = { ownProviderId, children };
+    return wrap(createElement(CalendarViews, views), 'Europe/Skopje');
+  }
+
+  const lanes = (html: string) => tags(html, 'ul').map((found) => found.get('data-lane'));
+  const pressed = (html: string) => tags(html, 'button').map((found) => found.get('aria-pressed'));
+
+  it('a member linked to a provider opens the week on their own lane and counts alone', () => {
+    const html = screen(SECOND.id);
+    expect(lanes(html)).toEqual(Array(5).fill(SECOND.id));
+    expect(pressed(html)).toEqual(['false', 'true']);
+    expect(headers(html)[0]?.text).toBe('Mon, Mar 3 1 appointment');
+    expect(text(html)).toContain('1 appointment · 1 chair ');
+  });
+
+  it('a member linked to none opens on every lane', () => {
+    const html = screen(null);
+    expect(lanes(html)).toEqual(Array(5).fill([FIRST.id, SECOND.id]).flat());
+    expect(headers(html)[0]?.text).toBe('Mon, Mar 3 2 appointments');
+  });
+});
+
+describe('a visit past midnight', () => {
+  /** Monday 23:30 to Tuesday 00:30, as the read gives it for each of its two days. */
+  const late = visit('2031-03-03', FIRST, 23 * H + 30, 'booked', 60);
+  const html = render(
+    week({
+      rows: [
+        { day: '2031-03-03', row: late },
+        { day: '2031-03-04', row: { ...late, startMinute: -30, endMinute: 30 } },
+      ],
+    }),
+  );
+
+  it('is drawn on both days at its part, each opening its own day, named by its start', () => {
+    const parts = ['2031-03-03', '2031-03-04'].map((day) => {
+      const column = dayColumns(html).get(day) ?? '';
+      const [link] = tags(column, 'a');
+      const [item] = tags(column, 'li');
+      return [link?.get('href'), link?.get('aria-label'), item?.get('style')?.split(';left')[0]];
+    });
+    const name = '23:30, Ana Brezovska, Filling, Booked';
+    // The grid runs the whole day, 00:00 to 24:00: 0.95 px a minute.
+    expect(parts).toEqual([
+      ['/calendar?day=2031-03-03', name, 'top:1340.5px;height:26.5px'],
+      ['/calendar?day=2031-03-04', name, 'top:1px;height:26.5px'],
+    ]);
+    expect(headers(html).map((found) => found.text.slice(11))).toEqual([
+      '1 appointment',
+      '1 appointment',
+      '0 appointments',
+      '0 appointments',
+      '0 appointments',
+    ]);
   });
 });
