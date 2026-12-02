@@ -2,10 +2,13 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PageClinic } from '@/app/_lib/frame-clinic';
 import { CalendarScreen } from '@/app/(staff)/calendar/calendar-screen';
+import { CalendarViews } from '@/app/(staff)/calendar/calendar-views';
 import type { CalendarDayView, CalendarRead } from '@/app/(staff)/calendar/day';
 import CalendarPage from '@/app/(staff)/calendar/page';
+import type { CalendarWeekView } from '@/app/(staff)/calendar/week';
+import { WeekScreen } from '@/app/(staff)/calendar/week-screen';
 import { closeDb } from '@/db/client';
-import { dayInZone } from '@/lib/calendar-day';
+import { dayInZone, weekStart } from '@/lib/calendar-day';
 import { CLINIC_COOKIE } from '@/lib/cookies';
 import { newId } from '@/lib/ids';
 import { createStaffUser } from '@/modules/auth';
@@ -165,5 +168,51 @@ describe('the day the address asks for, in the chosen clinic (acceptance 6)', ()
       expect(view.columns.map((column) => column.providerId)).toEqual([provider]);
       expect(clinics).toEqual([chosen]);
     }
+  });
+});
+
+describe('the view the address asks for (E01-T07b)', () => {
+  beforeEach(async () => {
+    request.cookie = await signInCookie(twoClinics, PASSWORD, freshAddress());
+    request.clinic = secondClinic;
+  });
+
+  const shownFor = (params: Record<string, string | string[]>) =>
+    CalendarPage({ searchParams: Promise.resolve(params) });
+
+  it('?view=week: the week of that day, of the chosen clinic, keyed by it; no day screen', async () => {
+    const shown = await shownFor({ view: 'week', day: '2026-10-28' });
+    const weeks = elementsOf<{ week: CalendarWeekView; asked: string }>(shown, WeekScreen);
+    expect(weeks).toHaveLength(1);
+    expect(weeks[0]!.props.asked).toBe('2026-10-28');
+    expect(weeks[0]!.props.week.start).toBe('2026-10-26');
+    expect(weeks[0]!.props.week.lanes.map((lane) => lane.providerId)).toEqual([secondProvider]);
+    expect(elementsOf(shown, CalendarScreen)).toHaveLength(0);
+    expect(elementsOf(shown, CalendarViews).map((views) => views.key)).toEqual([secondClinic]);
+  });
+
+  it('?view=week with no day: the week of the clinic’s today, asked for as no day', async () => {
+    const { result, days } = await todayAround(() => shownFor({ view: 'week' }));
+    const [week] = elementsOf<{ week: CalendarWeekView; asked: string | null }>(result, WeekScreen);
+    expect(week?.props.asked).toBeNull();
+    expect(days.map(weekStart)).toContain(week?.props.week.start);
+  });
+
+  it('anything but view=week is the day view', async () => {
+    const asked: Record<string, string | string[]>[] = [
+      { day: '2026-10-26' },
+      { view: 'month', day: '2026-10-26' },
+      { view: ['week', 'week'], day: '2026-10-26' },
+    ];
+    for (const params of asked) {
+      const shown = await shownFor(params);
+      expect(elementsOf(shown, CalendarScreen)).toHaveLength(1);
+      expect(elementsOf(shown, WeekScreen)).toHaveLength(0);
+    }
+  });
+
+  it('signed out, the week sends to the login page too', async () => {
+    request.cookie = '';
+    expect(await redirectOf(shownFor({ view: 'week' }))).toBe('/login');
   });
 });

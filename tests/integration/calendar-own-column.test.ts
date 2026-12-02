@@ -2,6 +2,7 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readCalendarDay } from '@/app/(staff)/calendar/actions';
 import { CalendarScreen } from '@/app/(staff)/calendar/calendar-screen';
+import { CalendarViews } from '@/app/(staff)/calendar/calendar-views';
 import type { CalendarRead } from '@/app/(staff)/calendar/day';
 import { firstChoice, shownColumns } from '@/app/(staff)/calendar/filter';
 import CalendarPage from '@/app/(staff)/calendar/page';
@@ -137,6 +138,21 @@ describe('the column each member opens on, as the page reads it', () => {
   it("a link in one clinic is not the member's in another: there, every column", async () => {
     await signedIn('dentist', otherClinic);
     expect((await pageRead()).ownProviderId).toBeNull();
+  });
+});
+
+// E01-T07b: the filter's choice is held over both views, from the page's first read.
+describe('the provider the calendar starts its choice from, in both views', () => {
+  it.each(['day', 'week'])('the %s view: the linked provider, or none', async (view) => {
+    for (const [who, own] of [
+      ['dentist', column.dentist],
+      ['frontDesk', null],
+    ] as const) {
+      await signedIn(who, clinic);
+      const shown = await CalendarPage({ searchParams: Promise.resolve({ view, day: DAY }) });
+      const views = elementsOf<{ ownProviderId: string | null }>(shown, CalendarViews);
+      expect(views.map((found) => found.props.ownProviderId)).toEqual([own]);
+    }
   });
 });
 

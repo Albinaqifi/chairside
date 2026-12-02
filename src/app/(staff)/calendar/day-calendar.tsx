@@ -2,11 +2,13 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { CSSProperties, ReactNode } from 'react';
-import type { CalendarDay } from '@/lib/calendar-day';
 import type { AppointmentStatus } from '@/modules/scheduling';
 import { cn } from '@/ui/cn';
+import { dayHref } from './address';
 import { START_STEP_MINUTES, startChoices, type Slot } from './booking-choices';
 import type { AppointmentBlock, BreakBlock, CalendarDayView, Column, Placed, Span } from './day';
+
+export { dayHref };
 
 /** Pixels per minute, the demo's scale (logic line 1519): an hour is 87 px. */
 export const PX_PER_MINUTE = 1.45;
@@ -61,7 +63,7 @@ const STATUS_TEXT: Record<AppointmentStatus, string> = {
  * A block's look by status (demo logic lines 1820–1828): the provider's tint and edge; arrived
  * outlined in the provider's strong tint; completed faded; cancelled and a no-show on red.
  */
-const STATUS_LOOK: Record<AppointmentStatus, string> = {
+export const STATUS_LOOK: Record<AppointmentStatus, string> = {
   booked: 'border-provider-edge bg-provider-tint',
   confirmed: 'border-provider-edge bg-provider-tint',
   arrived: 'border-provider-edge bg-provider-tint ring-2 ring-provider-strong',
@@ -71,7 +73,7 @@ const STATUS_LOOK: Record<AppointmentStatus, string> = {
 };
 
 /** Struck through: the visit no longer holds the chair. */
-const STRUCK: ReadonlySet<AppointmentStatus> = new Set(['cancelled', 'no_show']);
+export const STRUCK: ReadonlySet<AppointmentStatus> = new Set(['cancelled', 'no_show']);
 
 /** No tag line for these, unless a note: the demo's rule (logic line 1827). */
 const UNTAGGED: ReadonlySet<AppointmentStatus> = new Set(['confirmed', 'completed']);
@@ -80,18 +82,13 @@ const UNTAGGED: ReadonlySet<AppointmentStatus> = new Set(['confirmed', 'complete
  * A visit's time: its hour and minute in the clinic's zone, which next-intl's provider holds, in the
  * 24-hour clock its locale carries (src/i18n/locale.ts): "09:00".
  */
-const TIME = { hour: 'numeric', minute: '2-digit' } as const;
+export const TIME = { hour: 'numeric', minute: '2-digit' } as const;
 
 /** An hour of the grid, "08:00": no moment, so in UTC (CLAUDE.md, Dates and times). */
-const HOUR_LABEL = { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' } as const;
+export const HOUR_LABEL = { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' } as const;
 
-const NAV_LINK =
+export const NAV_LINK =
   'flex items-center px-3 py-2 text-text outline-none hover:bg-bg hover:text-text focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus focus-visible:outline-solid';
-
-/** The address of a day of the calendar: the day and nothing else. */
-export function dayHref(day: CalendarDay): string {
-  return `/calendar?day=${day}`;
-}
 
 export interface DayCalendarProps {
   view: CalendarDayView;
@@ -109,7 +106,9 @@ export interface DayCalendarProps {
   nowMinute?: number | null;
   /** Shown under the line that counts what shows: a read on use that did not work. */
   notice?: ReactNode;
-  /** New appointment and its drawer (E01-T05a), at the header's end, after the chips (demo line 237). */
+  /** Day | Week (E01-T07b, ./view-toggle.tsx), after the chips (demo line 232). */
+  toggle?: ReactNode;
+  /** New appointment and its drawer (E01-T05a), at the header's end (demo line 237). */
   newAppointment?: ReactNode;
   /** The appointment drawer (E01-T06b), when a visit is opened: it opens in a portal, so it sits anywhere. */
   appointmentDrawer?: ReactNode;
@@ -145,6 +144,7 @@ export function DayCalendar({
   onToggle,
   nowMinute = null,
   notice = null,
+  toggle = null,
   newAppointment = null,
   appointmentDrawer = null,
   onSlot,
@@ -165,47 +165,56 @@ export function DayCalendar({
   const columns = view.columns.filter((column) => showing.has(column.providerId));
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3.5">
-        <div className="flex flex-wrap items-center gap-3">
-          <nav
-            aria-label={t('calendar.dayNavigation')}
-            className="flex overflow-hidden rounded-control border border-border-strong bg-surface"
-          >
-            <Link
-              href={dayHref(view.previous)}
-              aria-label={t('calendar.previousDay')}
-              className={NAV_LINK}
+      {/* New appointment keeps the row's end, whatever wraps beside it: from 1280 px the drawer's
+          Close opens under it, so a double click's second press lands there (E01-T05a, booking.spec.ts). */}
+      <div className="mb-4 flex flex-wrap items-start gap-3.5">
+        <div className="flex min-w-80 flex-1 flex-wrap items-center justify-between gap-3.5">
+          <div className="flex flex-wrap items-center gap-3">
+            <nav
+              aria-label={t('calendar.dayNavigation')}
+              className="flex overflow-hidden rounded-control border border-border-strong bg-surface"
             >
-              <ChevronLeft aria-hidden="true" className="size-4" />
-            </Link>
-            <Link href="/calendar" className={cn(NAV_LINK, 'border-x border-border font-medium')}>
-              {t('calendar.today')}
-            </Link>
-            <Link href={dayHref(view.next)} aria-label={t('calendar.nextDay')} className={NAV_LINK}>
-              <ChevronRight aria-hidden="true" className="size-4" />
-            </Link>
-          </nav>
-          <h1 className="font-serif text-heading tracking-heading">{title}</h1>
+              <Link
+                href={dayHref(view.previous)}
+                aria-label={t('calendar.previousDay')}
+                className={NAV_LINK}
+              >
+                <ChevronLeft aria-hidden="true" className="size-4" />
+              </Link>
+              <Link href="/calendar" className={cn(NAV_LINK, 'border-x border-border font-medium')}>
+                {t('calendar.today')}
+              </Link>
+              <Link
+                href={dayHref(view.next)}
+                aria-label={t('calendar.nextDay')}
+                className={NAV_LINK}
+              >
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </Link>
+            </nav>
+            <h1 className="font-serif text-heading tracking-heading">{title}</h1>
+          </div>
+          <div className="flex flex-wrap items-center gap-3.5">
+            {onToggle && view.columns.length > 0 && (
+              <div
+                role="group"
+                aria-label={t('calendar.providerFilter')}
+                className="flex flex-wrap gap-1.5"
+              >
+                {view.columns.map((column) => (
+                  <ProviderChip
+                    key={column.providerId}
+                    column={column}
+                    on={showing.has(column.providerId)}
+                    onToggle={onToggle}
+                  />
+                ))}
+              </div>
+            )}
+            {toggle}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-3.5">
-          {onToggle && view.columns.length > 0 && (
-            <div
-              role="group"
-              aria-label={t('calendar.providerFilter')}
-              className="flex flex-wrap gap-1.5"
-            >
-              {view.columns.map((column) => (
-                <ProviderChip
-                  key={column.providerId}
-                  column={column}
-                  on={showing.has(column.providerId)}
-                  onToggle={onToggle}
-                />
-              ))}
-            </div>
-          )}
-          {newAppointment}
-        </div>
+        {newAppointment}
       </div>
       <p className="-mt-1.5 mb-3 text-small text-muted">
         {t('calendar.summary', {
@@ -252,12 +261,12 @@ export function DayCalendar({
  * edge; off, plain, its name in the muted text and its dot faded (the demo fades the whole chip,
  * whose text would then be too faint to read: WCAG AA).
  */
-function ProviderChip({
+export function ProviderChip({
   column,
   on,
   onToggle,
 }: {
-  column: Column;
+  column: Pick<Column, 'providerId' | 'shortName' | 'hue'>;
   on: boolean;
   onToggle: (providerId: string) => void;
 }) {
@@ -557,6 +566,6 @@ function columnNameId(column: Column): string {
 }
 
 /** CSS variables for an element's style: React types none of them. */
-function cssVariables(variables: Record<`--${string}`, string>): CSSProperties {
+export function cssVariables(variables: Record<`--${string}`, string>): CSSProperties {
   return variables as CSSProperties;
 }

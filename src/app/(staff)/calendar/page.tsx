@@ -2,9 +2,13 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { currentStaff } from '@/app/_lib/auth';
 import { PageClinic } from '@/app/_lib/frame-clinic';
-import { readCalendarDay } from './actions';
+import type { CalendarDay } from '@/lib/calendar-day';
+import { readCalendarDay, readCalendarWeek } from './actions';
+import { askedWeek } from './address';
 import { CalendarScreen } from './calendar-screen';
+import { CalendarViews } from './calendar-views';
 import { askedDay } from './day';
+import { WeekScreen } from './week-screen';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations();
@@ -12,11 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * The calendar's day view (E01-T04a): one day of the clinic, the one its address names
- * (`?day=YYYY-MM-DD`) or the clinic's today, read when the page is opened and on each Previous,
- * Today and Next, and again in the browser when the calendar is used (E01-T04b, D-108). The read
- * checks calendar.manage itself (readCalendarDay), and gives the provider the member's membership is
- * linked to, whose column the calendar opens on. The week view is E01-T07's.
+ * The calendar: the day view (E01-T04a), or the week view with `?view=week` (E01-T07b, D-128), of the
+ * day its address names (`?day=YYYY-MM-DD`) or the clinic's today, read when the page is opened and on
+ * each Previous and Next; the day again in the browser when the calendar is used (E01-T04b, D-108),
+ * the week never. Each read checks calendar.manage itself (readCalendarDay, readCalendarWeek), and
+ * gives the provider the member's membership is linked to, whose column the calendar opens on.
  *
  * The calendar keeps state in the browser made from the page's rows (the filter's choice, the day
  * read again), so it is keyed by the clinic the page was rendered for (D-098): a render in place for
@@ -29,13 +33,37 @@ export default async function CalendarPage({
   searchParams?: Promise<Record<string, string | string[] | undefined>>;
 } = {}) {
   const staff = await currentStaff();
-  const day = askedDay((await searchParams)?.day);
-  const read = await readCalendarDay.forPage({ day });
-  if (!read.ok) throw new Error(`The calendar could not be read (${read.error.code}).`);
+  const params = await searchParams;
+  const day = askedDay(params?.day);
+  const { ownProviderId, screen } = askedWeek(params?.view)
+    ? await weekView(day)
+    : await dayView(day);
   return (
     <div className="motion-safe:animate-enter">
       <PageClinic clinicId={staff.clinic.clinicId} />
-      <CalendarScreen key={staff.clinic.clinicId} initial={read.value} asked={day} />
+      <CalendarViews key={staff.clinic.clinicId} ownProviderId={ownProviderId}>
+        {screen}
+      </CalendarViews>
     </div>
   );
+}
+
+/** The day view's read, and its screen. */
+async function dayView(day: CalendarDay | null) {
+  const read = await readCalendarDay.forPage({ day });
+  if (!read.ok) throw new Error(`The calendar could not be read (${read.error.code}).`);
+  return {
+    ownProviderId: read.value.ownProviderId,
+    screen: <CalendarScreen initial={read.value} asked={day} />,
+  };
+}
+
+/** The week view's read, and its screen. */
+async function weekView(day: CalendarDay | null) {
+  const read = await readCalendarWeek.forPage({ day });
+  if (!read.ok) throw new Error(`The calendar could not be read (${read.error.code}).`);
+  return {
+    ownProviderId: read.value.ownProviderId,
+    screen: <WeekScreen week={read.value.week} asked={day} />,
+  };
 }
