@@ -7,12 +7,14 @@ import type { CalendarDay } from '@/lib/calendar-day';
 import { Button } from '@/ui/button';
 import { readCalendarDay } from './actions';
 import { AppointmentDrawer } from './appointment-drawer';
+import { useColumnChoice } from './calendar-views';
 import { visitById, type CalendarDayView, type CalendarRead } from './day';
 import { DayCalendar } from './day-calendar';
-import { firstChoice, showColumn, shownColumns, toggleColumn, type ColumnChoice } from './filter';
+import { showColumn, shownColumns, toggleColumn } from './filter';
 import { NewAppointment, type NewAppointmentHandle } from './new-appointment';
 import { MINUTE_MS, nowLineMinute, untilNextMinute } from './now-line';
 import { readAgain, readIsDue, readTimeOf, USE_EVENTS } from './read-on-use';
+import { ViewToggle } from './view-toggle';
 
 /** Why the day could not be read again: shown above the grid until a read works. */
 type Problem = 'clinic_changed' | 'failed';
@@ -29,8 +31,8 @@ const readTimes = new WeakMap<CalendarDayView, number>();
  * what the browser holds.
  * - The provider filter's choice (./filter.ts): the member's own column alone when their membership
  *   is linked to a provider, else every column; it holds over Previous, Today and Next, which render
- *   the page again in place, and over a read on use. The page keys this component by its clinic
- *   (D-098), so a render for another clinic starts again, and a reload does too.
+ *   the page again in place, over a read on use, and over Day and Week (E01-T07b): it is held above
+ *   this screen (./calendar-views.tsx).
  * - The "now" line (./now-line.ts), by the browser's clock in the clinic's zone, moved each minute
  *   without a request. Drawn once the page runs in the browser: the server's clock and the browser's
  *   differ, and a line drawn on both would not match.
@@ -59,7 +61,7 @@ export function CalendarScreen({
   const t = useTranslations();
   const clinicId = useFrameClinic();
   const timeZone = useTimeZone();
-  const [choice, setChoice] = useState<ColumnChoice>(() => firstChoice(initial.ownProviderId));
+  const [choice, setChoice] = useColumnChoice();
   // A read on use, and a read that did not work, each for the page's render it followed: a later
   // render of the page (Previous, Today, Next) shows its own day, and an answer for an earlier one is
   // dropped.
@@ -140,6 +142,7 @@ export function CalendarScreen({
       nowMinute={nowMinute}
       onSlot={(slot, at) => booking.current?.openAt(slot, at)}
       onOpen={setOpenId}
+      toggle={<ViewToggle view="day" day={asked} />}
       newAppointment={
         <NewAppointment
           ref={booking}

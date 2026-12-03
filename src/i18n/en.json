@@ -178,6 +178,25 @@
     "closedWeekday": "Closed: no opening hours on {weekday}",
     "chairAndLoad": "{chair} · {percent}% booked",
     "noProviders": "No providers yet. Each provider gets a column here.",
+    "view": {
+      "label": "Calendar view",
+      "day": "Day",
+      "week": "Week"
+    },
+    "week": {
+      "navigation": "Choose the week",
+      "previous": "Previous week",
+      "thisWeek": "This week",
+      "next": "Next week",
+      "title": "{from} – {to}",
+      "count": "{appointments, plural, one {# appointment} other {# appointments}}",
+      "countWithNoShows": "{appointments, plural, one {# appointment} other {# appointments}} · {noShows} no-show",
+      "closed": "Closed",
+      "lane": "{provider}, {day}",
+      "visit": "{time}, {name}, {title}, {status}",
+      "visitTitle": "{time} {name} · {title}",
+      "hint": "Each day has a lane for each provider shown. Choose a day or a visit to open that day."
+    },
     "legend": "Statuses",
     "providerFilter": "Columns shown",
     "readFailed": "This day could not be read again, so it may be out of date. It is tried again the next time you use the page.",

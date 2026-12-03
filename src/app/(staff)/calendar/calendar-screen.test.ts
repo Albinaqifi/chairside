@@ -7,6 +7,7 @@ import messages from '@/i18n/en.json';
 import { LOCALE } from '@/i18n/locale';
 import type { Provider } from '@/modules/scheduling';
 import { CalendarScreen } from './calendar-screen';
+import { CalendarViews } from './calendar-views';
 import { layoutDay, type CalendarDayView } from './day';
 
 // E01-T04b: the calendar as the server first sends it, inside the staff frame, with next-intl's
@@ -61,10 +62,16 @@ const TODAY: CalendarDayView = layoutDay({
 });
 
 function render(ownProviderId: string | null): string {
-  const screen: ReactNode = createElement(CalendarScreen, {
+  // E01-T07b: the filter's choice is held above the screen, from the read's own provider.
+  const day: ComponentProps<typeof CalendarScreen> = {
     initial: { view: TODAY, ownProviderId, treatmentTypes: [] },
     asked: null,
-  });
+  };
+  const views: ComponentProps<typeof CalendarViews> = {
+    ownProviderId,
+    children: createElement(CalendarScreen, day),
+  };
+  const screen: ReactNode = createElement(CalendarViews, views);
   const frame: ComponentProps<typeof FrameClinic> = { clinicId: CLINIC, children: screen };
   const provider: ComponentProps<typeof NextIntlClientProvider> = {
     locale: LOCALE,

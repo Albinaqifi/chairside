@@ -6,7 +6,8 @@
  * font families, text sizes and radii are switched off, so a class outside these tokens gives no
  * style at all. Tokens the design reference lacks are marked "added"; the handoff note of the task
  * that added them names them (handoffs/E00-T04a.md, handoffs/E00-T04b.md, handoffs/E00-T04c.md,
- * handoffs/E00-T04d.md, handoffs/E00-T04e.md, handoffs/E01-T02a.md, handoffs/E01-T04a.md).
+ * handoffs/E00-T04d.md, handoffs/E00-T04e.md, handoffs/E01-T02a.md, handoffs/E01-T04a.md,
+ * handoffs/E01-T07b.md).
  *
  * A text size, radius, shadow, tracking or animation token added here is also named in src/ui/cn.ts:
  * tailwind-merge knows only Tailwind's own scales, so without it cn() reads `text-<new size>` as a
@@ -111,6 +112,9 @@
   /* Added in E01-T04b: the calendar's "now" line and its dot (demo line 274, oklch(0.6 0.15 25)):
      the red's dot, a shade from it. */
   --color-now-line: var(--color-red-dot);
+  /* Added in E01-T07b: today's header in the week view (demo logic line 1836): a light tint of the
+     primary's hue. */
+  --color-today: oklch(0.97 0.015 195);
 
   /* Text sizes: the base size and its line height, section headings (weight 600) and page
      headings (serif, 28–34 px). Added: labels and small print (the demo's labels), the wordmark
@@ -198,6 +202,15 @@
     to bottom,
     var(--color-border) 0 1px,
     transparent 1px var(--calendar-half-hour)
+  );
+}
+
+/* Added in E01-T07b: the week's hour lines (demo line 301), a line every --calendar-hour. */
+@utility hour-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--color-border) 0 1px,
+    transparent 1px var(--calendar-hour)
   );
 }
 
