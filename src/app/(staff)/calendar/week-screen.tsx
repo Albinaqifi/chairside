@@ -11,7 +11,7 @@ import { weekShown } from './week-shown';
  * The calendar's week in the browser (E01-T07b): the week the page read, drawn by WeekCalendar, for
  * the filter's choice, which the day view shares (./calendar-views.tsx). Nothing is read again on use
  * and nothing is done from here: the week is as old as its render, and a day or a visit opens the day
- * view.
+ * view, a visit with its drawer there (E01-T07c).
  */
 export function WeekScreen({
   week,

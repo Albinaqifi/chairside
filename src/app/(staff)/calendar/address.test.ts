@@ -1,8 +1,34 @@
 import { describe, expect, it } from 'vitest';
-import { askedWeek, dayHref, dayViewHref, weekHref } from './address';
+import { askedOpen, askedWeek, dayHref, dayViewHref, visitHref, weekHref } from './address';
 
 // E01-T07b: the calendar's addresses and the part that chooses the view. The day's part is
-// ./day.ts's askedDay (day.test.ts).
+// ./day.ts's askedDay (day.test.ts). E01-T07c: the visit a day opens with.
+
+const VISIT = '01970000-0000-7000-8000-0000000005ab';
+
+describe('?open=', () => {
+  it('one lower-case UUID names the visit', () => {
+    expect(askedOpen(VISIT)).toBe(VISIT);
+  });
+
+  it('none, repeated, upper-case or malformed names no visit', () => {
+    const values = [
+      undefined,
+      '',
+      'abc',
+      VISIT.toUpperCase(),
+      VISIT.replace('ab', 'aB'),
+      VISIT.slice(1),
+      `${VISIT}0`,
+      ` ${VISIT}`,
+      `${VISIT}\n`,
+      VISIT.replaceAll('-', ''),
+      [VISIT],
+      [VISIT, VISIT],
+    ];
+    for (const value of values) expect(askedOpen(value), JSON.stringify(value)).toBeNull();
+  });
+});
 
 describe('?view=', () => {
   it('week, and only that, is the week view', () => {
@@ -23,5 +49,9 @@ describe('the addresses', () => {
 
   it('a day: the day and nothing else', () => {
     expect(dayHref('2031-03-05')).toBe('/calendar?day=2031-03-05');
+  });
+
+  it('a visit: its day, and the visit to open there', () => {
+    expect(visitHref('2031-03-05', VISIT)).toBe(`/calendar?day=2031-03-05&open=${VISIT}`);
   });
 });

@@ -10,14 +10,26 @@ import { APP } from './servers.ts';
 // E01-T07b in real browsers, on the production build, as the seeded front desk (the global setup's
 // session; no sign-in of its own): the week's headers, lanes and counts; the filter shared with the
 // day view; the week navigation and Day | Week; a day header and a visit opening the day; the
-// keyboard. Every week is in 2056 or later, which no other check uses, one
+// keyboard. E01-T07c: a visit's day opens with its drawer, once per arrival, and a double click on a
+// week visit changes nothing.
+// Every week is in 2056 or later, which no other check uses, one
 // per check and browser; the visits are written as the migration role, for patients of this file's
 // own, and removed. Names are invented; the assertions on the database name ids only.
 
 const t = messages.calendar;
 const w = messages.calendar.week;
 
-const CHECKS = ['counts', 'filter', 'booking', 'open', 'keys'] as const;
+const CHECKS = [
+  'counts',
+  'filter',
+  'booking',
+  'open',
+  'keys',
+  'drawer',
+  'unknown',
+  'closed',
+  'twice',
+] as const;
 type Check = (typeof CHECKS)[number];
 const BROWSERS = ['chromium', 'firefox', 'webkit'];
 
@@ -158,6 +170,16 @@ function errorsOf(page: Page): string[] {
   });
   return errors;
 }
+
+/** The address a visit pressed in the week opens: its day, and the visit (E01-T07c). */
+const visitAddress = (day: string, id: string) => `${APP}/calendar?day=${day}&open=${id}`;
+
+/** The appointment drawer, named by the patient. */
+const drawerOf = (page: Page, person: Person) => page.getByRole('dialog', { name: person.full });
+
+/** Whether the focus is inside the element. */
+const holdsFocus = (element: Locator) =>
+  element.evaluate((node) => node.contains(document.activeElement));
 
 /** The drawer's half second, before a pointer's first press in it (E01-T05c). */
 async function pressable(page: Page): Promise<void> {
@@ -404,15 +426,16 @@ test.describe('a day and a visit open the day (acceptance 4)', () => {
       await toggle(page, t.view.week).click();
       await expect(page).toHaveURL(weekAddress(tuesday));
       await weekVisit(page, first).click();
-      await expect(page).toHaveURL(`${APP}/calendar?day=${tuesday}`);
+      await expect(page).toHaveURL(visitAddress(tuesday, first));
       await expect(page.locator(`button[data-appointment="${first}"]`)).toBeVisible();
+      await expect(drawerOf(page, ana)).toBeVisible();
 
       // A visit that has gone since the week was read: its day, without it, nothing said.
       await openWeek(page, monday);
       await expect(weekVisit(page, gone)).toBeVisible();
       await db.query('delete from appointments where id = $1', [gone]);
       await weekVisit(page, gone).click();
-      await expect(page).toHaveURL(`${APP}/calendar?day=${tuesday}`);
+      await expect(page).toHaveURL(visitAddress(tuesday, gone));
       await expect(page.locator('li[data-status]')).toHaveCount(1);
       await expect(page.getByRole('dialog')).toHaveCount(0);
       await page.waitForLoadState('networkidle');
@@ -467,9 +490,247 @@ test.describe('the week by keyboard (acceptance 6)', () => {
       // Back to the first visit, and into it with Enter.
       await weekVisit(page, first).focus();
       await page.keyboard.press('Enter');
-      await expect(page).toHaveURL(`${APP}/calendar?day=${monday}`);
+      await expect(page).toHaveURL(visitAddress(monday, first));
       await expect(page.locator(`button[data-appointment="${first}"]`)).toBeVisible();
+      await expect(drawerOf(page, ana)).toBeVisible();
       await page.waitForLoadState('networkidle');
+    } finally {
+      await clear(monday, ana, bojan);
+    }
+  });
+});
+
+test.describe("a visit in the week opens its day with the visit's drawer (E01-T07c)", () => {
+  test('a click, and Enter: the drawer with the visit and the focus in it; again on a reload and Back from the profile; Escape leaves the focus on the block', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    const monday = weekOf(testInfo, 'drawer');
+    const tuesday = addDays(monday, 1);
+    const ana = await patient(testInfo, 'drawer', 'Ana');
+    try {
+      const id = await visit(ana, tuesday, '09:00');
+      const errors = errorsOf(page);
+      const drawer = drawerOf(page, ana);
+      const shows = async () => {
+        await expect(page).toHaveURL(visitAddress(tuesday, id));
+        await expect(drawer).toBeVisible();
+        await expect(drawer).toContainText('09:00–09:30');
+        await expect(drawer.locator('[data-slot="badge"]')).toHaveText(
+          messages.appointmentStatus.booked,
+        );
+        await expect.poll(() => holdsFocus(drawer), { message: 'the focus is inside' }).toBe(true);
+      };
+
+      await openWeek(page, monday);
+      await weekVisit(page, id).click();
+      await shows();
+
+      // A load of the address itself: the server renders the page, the browser opens the drawer.
+      await page.reload();
+      await shows();
+      await page.waitForLoadState('networkidle');
+
+      await pressable(page);
+      await drawer.getByRole('link', { name: t.appointment.profile }).click();
+      await expect(page).toHaveURL(/\/patients\/[0-9a-f-]{36}$/);
+      await page.waitForLoadState('networkidle');
+      await page.goBack();
+      await shows();
+
+      await openWeek(page, monday);
+      await weekVisit(page, id).focus();
+      await page.keyboard.press('Enter');
+      await shows();
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
+      await expect(page.locator(`button[data-appointment="${id}"]`)).toBeFocused();
+      await page.waitForLoadState('networkidle');
+      expect(errors).toEqual([]);
+    } finally {
+      await clear(monday, ana);
+    }
+  });
+
+  test("an unknown, malformed or upper-case `open`, and another day's visit: the day, no drawer, no error", async ({
+    page,
+  }, testInfo) => {
+    const monday = weekOf(testInfo, 'unknown');
+    const ana = await patient(testInfo, 'unknown', 'Ana');
+    try {
+      const id = await visit(ana, monday, '09:00');
+      const elsewhere = await visit(ana, addDays(monday, 1), '09:00');
+      const errors = errorsOf(page);
+      for (const open of [
+        '01970000-0000-7000-8000-00000000dead',
+        'not-a-visit',
+        id.toUpperCase(),
+        elsewhere,
+        `${id}&open=${id}`,
+      ]) {
+        await page.goto(visitAddress(monday, open));
+        const block = page.locator(`button[data-appointment="${id}"]`);
+        await hydrated(page, block);
+        await expect(page.getByRole('dialog'), open).toHaveCount(0);
+      }
+      expect(errors).toEqual([]);
+    } finally {
+      await clear(monday, ana);
+    }
+  });
+
+  test('closed, it stays closed through a status change before, one on another visit and a booking; Back to its address opens it again', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    const monday = weekOf(testInfo, 'closed');
+    const ana = await patient(testInfo, 'closed', 'Ana');
+    const bojan = await patient(testInfo, 'closed', 'Bojan');
+    try {
+      const first = await visit(ana, monday, '09:00');
+      const second = await visit(bojan, monday, '11:00', SECOND);
+      const confirm = t.appointment.actions.confirm.label;
+      // Close, not Escape: after a change the first Escape goes to the toast.
+      const close = (drawer: Locator) =>
+        drawer.getByRole('button', { name: messages.drawer.close, exact: true });
+      const confirmIn = async (drawer: Locator) => {
+        await pressable(page);
+        await drawer.getByRole('button', { name: confirm, exact: true }).click();
+        await expect(drawer.locator('[data-slot="badge"]')).toHaveText(
+          messages.appointmentStatus.confirmed,
+        );
+        await page.waitForLoadState('networkidle');
+      };
+
+      await openWeek(page, monday);
+      await weekVisit(page, first).click();
+      const drawer = drawerOf(page, ana);
+      await expect(drawer).toBeVisible();
+      await confirmIn(drawer);
+      await close(drawer).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+
+      // A status change on another visit renders the page again with the same address.
+      await page.locator(`button[data-appointment="${second}"]`).click();
+      const other = drawerOf(page, bojan);
+      await expect(other).toBeVisible();
+      await confirmIn(other);
+      await expect(other, "the other visit's drawer stays").toBeVisible();
+      await expect(drawer).toHaveCount(0);
+      await close(other).click();
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+
+      // So does a booking.
+      await page.getByRole('button', { name: t.booking.open, exact: true }).click();
+      const booking = page.getByRole('dialog', { name: t.booking.title });
+      await expect(booking).toBeVisible();
+      await pressable(page);
+      await booking.getByRole('combobox', { name: t.booking.patient }).fill(ana.last);
+      await booking.getByRole('option').filter({ hasText: ana.full }).first().click();
+      await booking.getByRole('button', { name: 'Checkup', exact: true }).click();
+      await booking.getByRole('button', { name: 'Book 08:00 with Dr. Planinska' }).click();
+      await expect(booking).toBeHidden();
+      await expect(page.locator('li[data-status]')).toHaveCount(3);
+      await page.waitForLoadState('networkidle');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(page).toHaveURL(visitAddress(monday, first));
+
+      // Another navigation drops it; Back to the address that names it opens it again.
+      await page.getByRole('link', { name: t.nextDay, exact: true }).click();
+      await expect(page).toHaveURL(`${APP}/calendar?day=${addDays(monday, 1)}`);
+      await page.waitForLoadState('networkidle');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.goBack();
+      await expect(page).toHaveURL(visitAddress(monday, first));
+      await expect(drawer).toBeVisible();
+      await page.waitForLoadState('networkidle');
+    } finally {
+      await clear(monday, ana, bojan);
+    }
+  });
+});
+
+test.describe('a double click on a week visit (E01-T07c)', () => {
+  // At 1280 px the drawer covers the week's right part, Friday; Monday lies under its overlay.
+  test.use({ viewport: { width: 1280, height: 800 } });
+
+  test('80 and 250 ms apart, and a second press as the drawer arrives: the day with the drawer, nothing written', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(150_000);
+    const monday = weekOf(testInfo, 'twice');
+    const friday = addDays(monday, 4);
+    const ana = await patient(testInfo, 'twice', 'Ana');
+    const bojan = await patient(testInfo, 'twice', 'Bojan');
+    try {
+      const underOverlay = await visit(ana, monday, '09:00');
+      // All day, in the week's last lane: whatever the drawer opens over it is under the pointer.
+      const underDrawer = await visit(bojan, friday, '08:00', HYGIENIST, 'booked', 600);
+      const written = async () => {
+        const { rows } = await db.query(
+          `select id, patient_id, provider_id, status, starts_at, ends_at, updated_at
+             from appointments
+            where clinic_id = $1
+              and (starts_at at time zone 'Europe/Skopje')::date between $2::date and $2::date + 6
+            order by id`,
+          [SEEDED_CLINICS.harbourStreet, monday],
+        );
+        return rows;
+      };
+      const before = await written();
+      expect(before).toHaveLength(2);
+
+      for (const [id, person, day, where] of [
+        [underOverlay, ana, monday, 'overlay'],
+        [underDrawer, bojan, friday, 'drawer'],
+      ] as const) {
+        // Where the drawer opens its controls, measured on the address the visit leads to.
+        await page.goto(visitAddress(day, id));
+        const drawer = drawerOf(page, person);
+        await expect(drawer).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        const panel = await drawer.boundingBox();
+        const controls = await drawer.locator('button, select, input').all();
+        const boxes = [];
+        for (const control of controls) boxes.push(await control.boundingBox());
+
+        await openWeek(page, monday);
+        const link = await weekVisit(page, id).boundingBox();
+        if (!panel || !link) throw new Error('The drawer or the visit has no box.');
+        let at = { x: link.x + link.width / 2, y: link.y + link.height / 2 };
+        if (where === 'overlay') {
+          expect(at.x, 'the visit lies left of the drawer').toBeLessThan(panel.x);
+        } else {
+          // A point of the visit with a control of the drawer over it.
+          const over = boxes.flatMap((box) => {
+            if (!box) return [];
+            const left = Math.max(box.x, link.x);
+            const right = Math.min(box.x + box.width, link.x + link.width);
+            const top = Math.max(box.y, link.y);
+            const bottom = Math.min(box.y + box.height, link.y + link.height, 800);
+            return right - left > 4 && bottom - top > 4
+              ? [{ x: (left + right) / 2, y: (top + bottom) / 2 }]
+              : [];
+          });
+          if (!over[0]) throw new Error('No control of the drawer lies over the visit.');
+          at = over[0];
+        }
+
+        for (const gap of [80, 250, 'as the drawer arrives'] as const) {
+          await openWeek(page, monday);
+          await page.mouse.click(at.x, at.y);
+          if (typeof gap === 'number') await page.waitForTimeout(gap);
+          else await expect(drawer).toBeVisible();
+          await page.mouse.click(at.x, at.y);
+          await expect(page, `${where}, ${gap}`).toHaveURL(visitAddress(day, id));
+          await expect(drawer, `${where}, ${gap}: the drawer is open`).toBeVisible();
+          await page.waitForTimeout(700);
+          await page.waitForLoadState('networkidle');
+          await expect(drawer, `${where}, ${gap}: and stays`).toBeVisible();
+          await expect(page.getByRole('dialog'), `${where}, ${gap}: no other`).toHaveCount(1);
+          expect(await written(), `${where}, ${gap}: nothing written`).toEqual(before);
+        }
+      }
     } finally {
       await clear(monday, ana, bojan);
     }

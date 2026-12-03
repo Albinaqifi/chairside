@@ -66,6 +66,7 @@ function render(ownProviderId: string | null): string {
   const day: ComponentProps<typeof CalendarScreen> = {
     initial: { view: TODAY, ownProviderId, treatmentTypes: [] },
     asked: null,
+    open: null,
   };
   const views: ComponentProps<typeof CalendarViews> = {
     ownProviderId,
