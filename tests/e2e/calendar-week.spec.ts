@@ -1,4 +1,11 @@
-import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Request,
+  type TestInfo,
+} from '@playwright/test';
 import pg from 'pg';
 import { SEEDED_CLINICS, SEEDED_PEOPLE, SEEDED_PROVIDERS } from '@/db/seed/seeded';
 import messages from '@/i18n/en.json' with { type: 'json' };
@@ -172,6 +179,37 @@ function errorsOf(page: Page): string[] {
     if (message.type() === 'error') errors.push(message.text());
   });
   return errors;
+}
+
+/**
+ * Follows the page's requests from now on; the function it returns waits until none has been on its
+ * way for half a second. A case that collects errors waits so before a `goto` or a reload leaves a
+ * day: the day prefetches its links after it has rendered, and WebKit reports a prefetch cut off
+ * there as an error. `networkidle` does not wait for them once the page has reached it.
+ */
+function requestsOf(page: Page): () => Promise<void> {
+  const underWay = new Set<Request>();
+  let changed = 0;
+  const note = () => (changed = Date.now());
+  page.on('request', (request) => {
+    underWay.add(request);
+    note();
+  });
+  const ended = (request: Request) => {
+    underWay.delete(request);
+    note();
+  };
+  page.on('requestfinished', ended);
+  page.on('requestfailed', ended);
+  return async () => {
+    note();
+    await expect
+      .poll(() => underWay.size === 0 && Date.now() - changed >= 500, {
+        message: 'no request is on its way',
+        timeout: 15_000,
+      })
+      .toBe(true);
+  };
 }
 
 /** The address a visit pressed in the week opens: its day, and the visit (E01-T07c). */
@@ -514,6 +552,7 @@ test.describe("a visit in the week opens its day with the visit's drawer (E01-T0
     try {
       const id = await visit(ana, tuesday, '09:00');
       const errors = errorsOf(page);
+      const settled = requestsOf(page);
       const drawer = drawerOf(page, ana);
       const shows = async () => {
         await expect(page).toHaveURL(visitAddress(tuesday, id));
@@ -530,6 +569,7 @@ test.describe("a visit in the week opens its day with the visit's drawer (E01-T0
       await shows();
 
       // A load of the address itself: the server renders the page, the browser opens the drawer.
+      await settled();
       await page.reload();
       await shows();
       await page.waitForLoadState('networkidle');
@@ -541,6 +581,7 @@ test.describe("a visit in the week opens its day with the visit's drawer (E01-T0
       await page.goBack();
       await shows();
 
+      await settled();
       await openWeek(page, monday);
       await weekVisit(page, id).focus();
       await page.keyboard.press('Enter');
@@ -564,6 +605,7 @@ test.describe("a visit in the week opens its day with the visit's drawer (E01-T0
       const id = await visit(ana, monday, '09:00');
       const elsewhere = await visit(ana, addDays(monday, 1), '09:00');
       const errors = errorsOf(page);
+      const settled = requestsOf(page);
       for (const open of [
         '01970000-0000-7000-8000-00000000dead',
         'not-a-visit',
@@ -575,6 +617,7 @@ test.describe("a visit in the week opens its day with the visit's drawer (E01-T0
         const block = page.locator(`button[data-appointment="${id}"]`);
         await hydrated(page, block);
         await expect(page.getByRole('dialog'), open).toHaveCount(0);
+        await settled();
       }
       expect(errors).toEqual([]);
     } finally {
