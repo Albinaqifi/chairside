@@ -29,6 +29,9 @@ const CHECKS = [
   'unknown',
   'closed',
   'twice',
+  'foreign',
+  'again',
+  'left',
 ] as const;
 type Check = (typeof CHECKS)[number];
 const BROWSERS = ['chromium', 'firefox', 'webkit'];
@@ -740,6 +743,205 @@ test.describe('a double click on a week visit (E01-T07c)', () => {
           expect(await written(), `${where}, ${gap}: nothing written`).toEqual(before);
         }
       }
+    } finally {
+      await clear(monday, ana, bojan);
+    }
+  });
+});
+
+// E01-T07c, the tester's checks. None collects console errors: WebKit reports a day's prefetches
+// that the next goto cuts off as errors.
+test.describe('the visit an address names, in another clinic and past midnight (tester)', () => {
+  // The browser's zone is not the clinic's: the day a visit opens is the clinic's.
+  test.use({ timezoneId: 'Pacific/Auckland' });
+
+  test("another clinic's visit: the day, no drawer, nothing of it; a visit past midnight opens on either of its days", async ({
+    page,
+  }, testInfo) => {
+    const monday = weekOf(testInfo, 'foreign');
+    const tuesday = addDays(monday, 1);
+    const ana = await patient(testInfo, 'foreign', 'Ana');
+    const theirs = `Elsewhere-${testInfo.project.name}`;
+    const other = await db.query<{ id: string }>(
+      `insert into patients (id, clinic_id, first_name, last_name, language)
+       values (gen_random_uuid(), $1, 'Vera', $2, 'en') returning id`,
+      [SEEDED_CLINICS.soncogled, theirs],
+    );
+    try {
+      const foreign = await db.query<{ id: string }>(
+        `insert into appointments (id, clinic_id, patient_id, provider_id, title, starts_at,
+                                   ends_at, status, source, created_by)
+         values (gen_random_uuid(), $1, $2, $3, 'Checkup',
+                 ($4::date + time '09:00') at time zone 'Europe/Skopje',
+                 ($4::date + time '09:30') at time zone 'Europe/Skopje', 'booked', 'staff', $5)
+         returning id`,
+        [
+          SEEDED_CLINICS.soncogled,
+          other.rows[0]?.id,
+          SEEDED_PROVIDERS.soncogledDentist,
+          monday,
+          SEEDED_PEOPLE.soncogledFrontDesk.id,
+        ],
+      );
+      const late = await visit(ana, monday, '23:30', DENTIST, 'booked', 60);
+
+      await page.goto(visitAddress(monday, foreign.rows[0]?.id ?? ''));
+      await hydrated(page, page.locator(`button[data-appointment="${late}"]`));
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect((await page.content()).includes(theirs), "the other clinic's patient").toBe(false);
+
+      for (const [part, day] of [
+        [0, monday],
+        [1, tuesday],
+      ] as const) {
+        await openWeek(page, monday);
+        await weekVisit(page, late).nth(part).click();
+        await expect(page).toHaveURL(visitAddress(day, late));
+        await expect(drawerOf(page, ana)).toContainText('23:30');
+        await page.waitForLoadState('networkidle');
+      }
+    } finally {
+      await clear(monday, ana);
+      const id = other.rows[0]?.id;
+      await db.query('delete from appointments where patient_id = $1', [id]);
+      await db.query('delete from patients where id = $1', [id]);
+    }
+  });
+});
+
+test.describe('the drawer from the week, again and never by itself (tester)', () => {
+  test('Back while it is open leaves the week free; the same visit opens again; the filter holds; a second Enter writes nothing', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    const monday = weekOf(testInfo, 'again');
+    const ana = await patient(testInfo, 'again', 'Ana');
+    try {
+      const id = await visit(ana, monday, '09:00');
+      const written = async () =>
+        (
+          await db.query('select status, starts_at, updated_at from appointments where id = $1', [
+            id,
+          ])
+        ).rows;
+      const before = await written();
+      const drawer = drawerOf(page, ana);
+      const block = page.locator(`button[data-appointment="${id}"]`);
+
+      await openWeek(page, monday);
+      // Every chip but the first pressed off: the day the visit opens keeps the choice.
+      const count = await chips(page).count();
+      for (let index = 1; index < count; index += 1) await chips(page).nth(index).click();
+      const pressed = () =>
+        chips(page).evaluateAll((all) => all.map((one) => one.getAttribute('aria-pressed')));
+      const choice = await pressed();
+      expect(choice.filter((one) => one === 'true')).toHaveLength(1);
+
+      await weekVisit(page, id).click();
+      await expect(drawer).toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      // The browser's Back with the drawer open: the week, nothing left over it.
+      await page.goBack();
+      await expect(page).toHaveURL(weekAddress(monday));
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await weekVisit(page, id).click();
+      await expect(page).toHaveURL(visitAddress(monday, id));
+      await expect(drawer, 'the same visit again, after Back').toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      await page.keyboard.press('Escape');
+      await expect(drawer).toBeHidden();
+      await expect(block).toBeFocused();
+      expect(await pressed()).toEqual(choice);
+
+      // Closed, to the week by its toggle, and the same visit: a new arrival.
+      await toggle(page, t.view.week).click();
+      await expect(page).toHaveURL(weekAddress(monday));
+      await weekVisit(page, id).click();
+      await expect(drawer, 'the same visit again, after a close').toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      // A second Enter as the drawer arrives lands where its focus is: no change of the visit.
+      await openWeek(page, monday);
+      await weekVisit(page, id).focus();
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-slot="sheet-content"]')
+            ?.contains(document.activeElement) === true,
+      );
+      await page.keyboard.press('Enter');
+      await page.waitForTimeout(700);
+      await page.waitForLoadState('networkidle');
+      expect(await written()).toEqual(before);
+    } finally {
+      await clear(monday, ana);
+    }
+  });
+
+  test('a visit that left the day and came back is not opened again; Book next visit does not bring the drawer back', async ({
+    page,
+  }, testInfo) => {
+    test.setTimeout(90_000);
+    const monday = weekOf(testInfo, 'left');
+    const ana = await patient(testInfo, 'left', 'Ana');
+    const bojan = await patient(testInfo, 'left', 'Bojan');
+    try {
+      const first = await visit(ana, monday, '09:00');
+      const second = await visit(bojan, monday, '11:00', SECOND);
+      const move = (days: number) =>
+        db.query(
+          `update appointments
+              set starts_at = starts_at + make_interval(days => $2),
+                  ends_at = ends_at + make_interval(days => $2)
+            where id = $1`,
+          [first, days],
+        );
+      const confirm = t.appointment.actions.confirm.label;
+      const confirmIn = async (drawer: Locator) => {
+        await pressable(page);
+        await drawer.getByRole('button', { name: confirm, exact: true }).click();
+      };
+
+      await openWeek(page, monday);
+      await weekVisit(page, first).click();
+      const drawer = drawerOf(page, ana);
+      await expect(drawer).toBeVisible();
+      await page.waitForLoadState('networkidle');
+
+      // Moved by someone else while it is open: the answer to a change brings a day without it.
+      await move(1);
+      await confirmIn(drawer);
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.waitForLoadState('networkidle');
+
+      // Moved back, and the day rendered again by a change on another visit: still closed.
+      await move(-1);
+      await page.locator(`button[data-appointment="${second}"]`).click();
+      const other = drawerOf(page, bojan);
+      await confirmIn(other);
+      await expect(page.locator(`button[data-appointment="${first}"]`)).toBeVisible();
+      await expect(other.locator('[data-slot="badge"]')).toHaveText(
+        messages.appointmentStatus.confirmed,
+      );
+      await page.waitForLoadState('networkidle');
+      await expect(drawer).toHaveCount(0);
+
+      // Book next visit from a drawer the week opened: the booking drawer, and only it.
+      await openWeek(page, monday);
+      await weekVisit(page, first).click();
+      await expect(drawer).toBeVisible();
+      await page.waitForLoadState('networkidle');
+      await pressable(page);
+      await drawer.getByRole('button', { name: t.appointment.bookNext, exact: true }).click();
+      const booking = page.getByRole('dialog', { name: t.booking.title });
+      await expect(booking).toBeVisible();
+      await expect(drawer).toHaveCount(0);
+      await pressable(page);
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
     } finally {
       await clear(monday, ana, bojan);
     }
