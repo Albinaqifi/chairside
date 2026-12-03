@@ -720,7 +720,16 @@ test.describe('a double click on a week visit (E01-T07c)', () => {
           await openWeek(page, monday);
           await page.mouse.click(at.x, at.y);
           if (typeof gap === 'number') await page.waitForTimeout(gap);
-          else await expect(drawer).toBeVisible();
+          // The guard's half second starts when the drawer takes the focus. Looked for every frame:
+          // `expect` looks as seldom as every 500 ms, so it would press at the guard's end or past it.
+          else {
+            await page.waitForFunction(
+              () =>
+                document
+                  .querySelector('[data-slot="sheet-content"]')
+                  ?.contains(document.activeElement) === true,
+            );
+          }
           await page.mouse.click(at.x, at.y);
           await expect(page, `${where}, ${gap}`).toHaveURL(visitAddress(day, id));
           await expect(drawer, `${where}, ${gap}: the drawer is open`).toBeVisible();
