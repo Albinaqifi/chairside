@@ -53,7 +53,7 @@ Legend: ✅ in v1 as designed · ✏️ in v1 but changed · ⏳ later · ❌ no
   clinic has opening hours that weekday or a visit falls on it. The day header counts the day's
   appointments of the lanes shown and its no-shows; the provider filter is the day view's. Breaks, the
   "now" line and booking stay in the day view; a click on a day or a visit opens it there. (D-128;
-  E01-T07a, E01-T07b)
+  E01-T07a, E01-T07b, E01-T07c)
 - ✏️ Lunch and breaks come from provider breaks, not from appointments. (D-018)
 - ✏️ Overlap: warning plus an explicit "book anyway" (D-020). The database enforces the rest.
 - ✏️ "% booked" per column is computed from opening hours.
