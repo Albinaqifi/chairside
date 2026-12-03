@@ -8,7 +8,7 @@ thing a receptionist judges (risk R-09), so it should be in front of a real one 
 
 Order: T01a → T01b → T02a → T02b → T04a and T08a side by side (two checkouts, D-110) → T04b and T08b
 side by side (D-111) → T05a and T08c side by side (D-112, D-113) → T05b → T05c → T05d → T09a → T09b → T09d → T09c → T09e → T03a → T03b → T06a → T06b → T06e → T06c → T06f → T06g → T06d → T06h →
-T07a → T07b, T10 → T08d → T11 → T12 → T13. With E00 (D-087, D-090, D-091, D-093, D-096, D-108, D-110, D-111, D-112, D-113,
+T07a → T07b → T07c, T10 → T08d → T11 → T12 → T13. With E00 (D-087, D-090, D-091, D-093, D-096, D-108, D-110, D-111, D-112, D-113,
 D-114, D-115, D-118, D-119, D-120, D-121, D-122, D-123, D-124, D-125, D-126, D-128):
 E00-T05a → T01a → T01b → E00-T04c → E00-T04d → E00-T04e → T02a → T02b → E00-T06b → E00-T05b → E00-T07 →
 T04a and T08a → T04b and T08b → T05a and T08c → T05b → T05c → T05d → T09 and the rest, so a receptionist sees a patient list before
@@ -34,7 +34,7 @@ estimate of 300: the providers' list and add (T09b); changing a provider and mak
 active again (T09d); T09c follows T09d. T09c is split in two (D-120): the providers' order (T09c) and their weekly breaks
 (T09e). T03 is split in two (D-121), as the profile and the edit with its lock came to about 900 lines of product
 code: the profile (T03a); editing a patient, the status and the lock (T03b). T12, after T11, is the audit
-log's id case (T03a's `data` leftover; owner, 2026-10-29: not now, before E07-T01). T13, after T12, refuses an edit saved from a form opened before another person's save (T03b's `message` leftover; owner, 2026-10-29: not now, before E02). T06 is split in four (D-122), as the state machine and its writes, the drawer, the guards of drawers and dialogs, the move and two corrections came to far more than one session: the state machine and the status changes, no screen (T06a); the drawer with its status buttons and the cancel dialog (T06b); moving a visit, the day too (owner), the module and the action (T06c), and the drawer's move form and restoring one (T06f, D-124); Book next visit and a visit under way on the profile and the list (owner: on both; T06d). T06b is split again (D-123), as its list came to about 650 lines of product code against 400 once the code was read: the drawer from a block with the status buttons the state machine allows, but Cancel (T06b); the cancel dialog, the two guards of drawers and dialogs and the booking drawer's Enter fix (T06e), after it and before the move, whose form sits in the same drawer. T06d is split (D-126): a visit under way on the profile and the list (T06d); Book next visit with a Day field in the booking drawer (T06h). T07 is split in two (D-128), as the week's read, its layout and its screen with the toggle, the navigation and the click-through to a day came to well over one session: the week's read and layout, no screen (T07a); the screen (T07b).
+log's id case (T03a's `data` leftover; owner, 2026-10-29: not now, before E07-T01). T13, after T12, refuses an edit saved from a form opened before another person's save (T03b's `message` leftover; owner, 2026-10-29: not now, before E02). T06 is split in four (D-122), as the state machine and its writes, the drawer, the guards of drawers and dialogs, the move and two corrections came to far more than one session: the state machine and the status changes, no screen (T06a); the drawer with its status buttons and the cancel dialog (T06b); moving a visit, the day too (owner), the module and the action (T06c), and the drawer's move form and restoring one (T06f, D-124); Book next visit and a visit under way on the profile and the list (owner: on both; T06d). T06b is split again (D-123), as its list came to about 650 lines of product code against 400 once the code was read: the drawer from a block with the status buttons the state machine allows, but Cancel (T06b); the cancel dialog, the two guards of drawers and dialogs and the booking drawer's Enter fix (T06e), after it and before the move, whose form sits in the same drawer. T06d is split (D-126): a visit under way on the profile and the list (T06d); Book next visit with a Day field in the booking drawer (T06h). T07 is split in two (D-128), as the week's read, its layout and its screen with the toggle, the navigation and the click-through to a day came to well over one session: the week's read and layout, no screen (T07a); the screen (T07b). T07b shipped without a week visit's drawer, which is T07c (D-128).
 
 ---
 
@@ -1347,7 +1347,8 @@ One pure function decides every change; nothing else may write `appointments.sta
 
 ### E01-T07 · Calendar: week view
 
-**Split** (D-128) into E01-T07a, the week's read and layout (no screen), and E01-T07b, the screen. The
+**Split** (D-128) into E01-T07a, the week's read and layout (no screen), E01-T07b, the screen, and
+E01-T07c, a visit opening its drawer (split from T07b once its build passed the size D-128 names). The
 outline's one task was a new read of seven days, a layout across them and a screen with a toggle, week
 navigation, counts and a click-through that opens a drawer on another page: about 550 lines of product
 code by the estimates below, and E01-T06a to T06h came to 0.8 to 3 times theirs.
@@ -1385,7 +1386,7 @@ code by the estimates below, and E01-T06a to T06h came to 0.8 to 3 times theirs.
 
 ### E01-T07b · Calendar: the week view
 
-**Ready** (split from E01-T07, D-128; refined by the architect when E01-T07a was Done, 2026-12-02, checked against `main` at `19530a2`). About 350 lines of product code with the texts and comments (the toggle and the week's navigation ~60, the page, the shared choice and the screen's branch ~60, the week's grid ~180, the filter's rule per day ~15, the texts ~30), plus the block's drawer ~60: a builder who passes about 350 before that part stops, ships the week without it and the drawer's click-through becomes E01-T07c (the architect writes it in the Done pass).
+**Done** (merged by the owner, PR #114, 2026-12-03; about 480 lines of product code without comments against 350, no fix round, no finding of the reviewer, the tester or the delta review; the owner tried it, all fine). Shipped **without the block's drawer**: the two points below about `open`, and the drawer parts of its acceptance, are E01-T07c's. (Split from E01-T07, D-128; refined by the architect when E01-T07a was Done, 2026-12-02, checked against `main` at `19530a2`). About 350 lines of product code with the texts and comments (the toggle and the week's navigation ~60, the page, the shared choice and the screen's branch ~60, the week's grid ~180, the filter's rule per day ~15, the texts ~30), plus the block's drawer ~60: a builder who passes about 350 before that part stops, ships the week without it and the drawer's click-through becomes E01-T07c (the architect writes it in the Done pass).
 
 - **Role:** builder · **Risk:** normal (screen code; no new read, action, migration, policy, permission, link or consent change, so no area of `test-strategy.md`'s second-review table) · **Depends on:** E01-T07a (Done: the read, the layout and the counts), E01-T06b (Done: the appointment drawer a block opens), E01-T04b (Done: the filter)
 - **Read:** `scope` (Calendar: Week view) · `design-reference.md`'s calendar rows (the week row names this task) · demo lines 228–236, 284–314, 1519 (`WPX`) and 1835–1845 · `src/app/(staff)/calendar/page.tsx`, `calendar-screen.tsx`, `calendar-screen.test.ts`, `day-calendar.tsx`, `day.ts` (`CalendarDayView`, `askedDay`, `outsideHours`), `week.ts`, `read-week.ts`, `actions.ts` (`readCalendarWeek`), `filter.ts`, `appointment-drawer.tsx` (`focusBlock`) · `handoffs/E01-T07a.md` (the builder's and the tester's sections) · D-098, D-108, D-128
@@ -1413,6 +1414,37 @@ code by the estimates below, and E01-T06a to T06h came to 0.8 to 3 times theirs.
 - [ ] A drawer opened from the week and closed stays closed after a booking or a status change on that day.
 - [ ] By keyboard alone: Tab reaches the toggle, the week links, the chips, the day headers and the blocks in the page's order; each block's accessible name holds time, full name, treatment and status; Escape closes the drawer and the focus is on the day view's block.
 - [ ] The Day view behaves as before: `calendar.spec.ts`, `day-calendar*.test.ts` and the booking and drawer specs pass; the only expectation that may move is the header's, for the toggle (say which in the note).
+- [ ] `pnpm check`, `pnpm build`, `pnpm test:e2e` (all three browsers) and `pnpm audit --prod` pass.
+
+---
+
+### E01-T07c · Calendar: a visit in the week opens its day with the drawer
+
+**Ready** (split from E01-T07b, whose build passed 350 lines before this part, D-128; refined in E01-T07b's Done pass, 2026-12-03, checked against `main` at `a2267a7`). About 60 lines of product code with comments: E01-T07b's builder built it once and it passed in three browsers, then took it out (`handoffs/E01-T07b.md`, "For E01-T07c"; in no commit).
+
+- **Role:** builder · **Risk:** normal (screen code and one address parameter, looked up only among the visits the day's own read returned; no read, action, migration, policy, permission, link-token or consent change, so no area of `test-strategy.md`'s second-review table) · **Depends on:** E01-T07b (Done: the week), E01-T06b (Done: the appointment drawer)
+- **Read:** `scope` (Calendar: Week view) · `src/app/(staff)/calendar/page.tsx`, `address.ts` and its test, `calendar-screen.tsx` and its test, `week-calendar.tsx` (`Visit`) and the cases of `week-calendar.test.ts` that read a visit's `href`, `day.ts` (`visitById`), `appointment-drawer.tsx` (`focusBlock`, `onCloseAutoFocus`), `src/ui/double-click-guard.ts` (the comment) · `tests/e2e/calendar-week.spec.ts` · D-128 · `handoffs/E01-T07b.md` (the builder's "For E01-T07c")
+
+**Why.** The desk presses a visit in the week to see or change it, and today lands on the day and must find it and press it again (`speed`). The drawer holds status buttons, so one that opens again by itself, or takes a double click's second press, could change a visit nobody meant to change (`message`).
+
+**Do.**
+- **The address** `/calendar?day=D&open=<appointment id>`. `address.ts` gets `askedOpen` (one lower-case UUID, else null) and `visitHref(day, id)`. The week's visit link uses `visitHref`, still `prefetch={false}`; a day header stays `?day=D`. The page passes `open` to `CalendarScreen`; the week view ignores it.
+- **The day screen opens the drawer** on `open` when the day it shows holds that visit, in any column (`visitById`); else it shows the day and says nothing. The address keeps `open` until the next navigation, so a reload, or Back to it from the patient's profile, opens the drawer again.
+- **Once per arrival, never again by itself.** Every booking, status change and move calls `refresh()`, which renders the page again with the same address and a new `view`. Take `open` when the screen mounts, and again only when `open` itself changes, never from each new `view`. Taking a new `open` and closing a drawer whose visit is gone are one `if` / `else` while rendering, or the second overrides the first.
+- The drawer itself is the day's, unchanged: closing it puts the focus on the day's block; Book next visit, the statuses, the move and Restore work as they do from a block.
+- The comments that say the drawer is E01-T07c's say what happens now.
+- **Existing expectations that move, these and no other** (agent rule 8: the behaviour changes by this task): the visit link's `href` in the two cases of `week-calendar.test.ts` that read it; the address expected after a press or Enter on a visit in `calendar-week.spec.ts` (the "a day and a visit open the day" case and the keyboard case), with the drawer now open there. `calendar-screen.test.ts` may pass `open` when it mounts the screen.
+
+**Out of scope.** Any change to the drawer, its guards, the reads, the layout or the week's look. Opening a drawer by address from anywhere but the week's link. Taking `open` out of the address when the drawer closes.
+
+**Acceptance.** Unit tests for `askedOpen` and `visitHref`, the rendered week's links, one case in `tests/integration/calendar-page.test.ts`, and the e2e cases in `calendar-week.spec.ts` on the production build in all three browsers.
+- [ ] The page: `?day=D&open=<id>` hands the day screen that id; a missing, repeated, upper-case or malformed `open` hands it none; `view=week` with `open` is the week.
+- [ ] A click, and Enter on a focused visit, in the week open that day with that visit's drawer (the patient's name, the time, the status), the focus inside it. A reload opens it again. No console or hydration error on a load with `open`.
+- [ ] A visit gone since the week was read, and an unknown or malformed `open` typed in the address, show the day with no drawer and no error.
+- [ ] A drawer opened from the week and closed stays closed after a status change made in it before closing, after a status change on another visit of that day, and after a booking there (close with the drawer's Close button: after a change the first Escape goes to the toast).
+- [ ] By keyboard: Enter on a week visit, then Escape: the drawer closes and the focus is on that visit's block on the day.
+- [ ] A double click on a week visit, 80 and 250 ms between the presses, for a visit under where the drawer comes (the week's last day) and one under the overlay (its first): the day shows with the drawer open, and no appointment is written or changed.
+- [ ] The Day view and the week behave as before otherwise: `calendar.spec.ts`, the drawer specs and the rest of `calendar-week.spec.ts` pass, with no expectation moved beyond those named above.
 - [ ] `pnpm check`, `pnpm build`, `pnpm test:e2e` (all three browsers) and `pnpm audit --prod` pass.
 
 ---
