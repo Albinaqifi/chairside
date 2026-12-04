@@ -49,14 +49,21 @@ const readTimes = new WeakMap<CalendarDayView, number>();
  *   updates it, and a visit the day no longer holds closes it. A move turns the column of the provider
  *   the visit moved to on, as a booking does (E01-T06f). Its Book next visit hands the patient and the
  *   visit's provider to New appointment's drawer, which opens as the appointment drawer closes (E01-T06h).
+ *   The address may name a visit to open (`open`, E01-T07c: a visit pressed in the week). It is taken
+ *   once per arrival, when the screen mounts and when `open` itself changes, never from a new `view`:
+ *   every booking and change renders the page again with the same address, and a drawer closed since
+ *   stays closed. A day that does not hold the visit shows with no drawer and says nothing.
  */
 export function CalendarScreen({
   initial,
   asked,
+  open,
 }: {
   initial: CalendarRead;
   /** The day the page's address asks for, or null for the clinic's today. */
   asked: CalendarDay | null;
+  /** The visit the page's address names (`?open=`), or null. */
+  open: string | null;
 }) {
   const t = useTranslations();
   const clinicId = useFrameClinic();
@@ -74,7 +81,9 @@ export function CalendarScreen({
   const lastReadAt = useRef(0);
   const reading = useRef(false);
   const booking = useRef<NewAppointmentHandle>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState(open);
+  // The `open` last taken from the address. Closing the drawer leaves the address as it is.
+  const [arrival, setArrival] = useState(open);
 
   // The next read may come 30 seconds after the read of the day shown: a day the page rendered was
   // read when the browser first drew it, a day a read on use brought when that read started. A day
@@ -129,10 +138,16 @@ export function CalendarScreen({
   const columnIds = view.columns.map((column) => column.providerId);
   const shown = shownColumns(choice, columnIds);
   const opened = openId === null ? null : visitById(view, openId);
-  // A visit the day no longer holds (read again without it, or another day shown): the drawer is
-  // closed for good, so a visit that comes back is not opened again. State set while rendering, as
-  // React allows for state that follows what the render found.
-  if (openId !== null && opened === null) setOpenId(null);
+  // State set while rendering, as React allows for state that follows what the render found. A new
+  // `open` is taken; else a visit the day no longer holds (read again without it, or another day
+  // shown) closes the drawer for good, so a visit that comes back is not opened again. One `if` /
+  // `else`: while a new `open` is taken, `opened` is still the last visit's and must not undo it.
+  if (arrival !== open) {
+    setArrival(open);
+    setOpenId(open);
+  } else if (openId !== null && opened === null) {
+    setOpenId(null);
+  }
 
   return (
     <DayCalendar

@@ -171,6 +171,36 @@ describe('the day the address asks for, in the chosen clinic (acceptance 6)', ()
   });
 });
 
+describe('the visit the address asks to open (E01-T07c)', () => {
+  it('?open= reaches the day screen as one lower-case UUID, else none; the week stays the week', async () => {
+    request.cookie = await signInCookie(twoClinics, PASSWORD, freshAddress());
+    request.clinic = firstClinic;
+    const shownFor = (params: Record<string, string | string[]>) =>
+      CalendarPage({ searchParams: Promise.resolve(params) });
+    const id = newId();
+    const handed = async (params: Record<string, string | string[]>) => {
+      const shown = await shownFor({ day: '2026-10-26', ...params });
+      const screens = elementsOf<{ open: string | null }>(shown, CalendarScreen);
+      expect(screens).toHaveLength(1);
+      return screens[0]!.props.open;
+    };
+
+    expect(await handed({ open: id })).toBe(id);
+    for (const params of [
+      {},
+      { open: [id, id] },
+      { open: id.toUpperCase() },
+      { open: 'not-an-id' },
+    ] as Record<string, string | string[]>[]) {
+      expect(await handed(params), JSON.stringify(params)).toBeNull();
+    }
+
+    const week = await shownFor({ view: 'week', day: '2026-10-26', open: id });
+    expect(elementsOf(week, WeekScreen)).toHaveLength(1);
+    expect(elementsOf(week, CalendarScreen)).toHaveLength(0);
+  });
+});
+
 describe('the view the address asks for (E01-T07b)', () => {
   beforeEach(async () => {
     request.cookie = await signInCookie(twoClinics, PASSWORD, freshAddress());

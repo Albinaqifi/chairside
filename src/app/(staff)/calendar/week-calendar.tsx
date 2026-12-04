@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useFormatter, useTranslations } from 'next-intl';
 import type { CalendarDay } from '@/lib/calendar-day';
 import { cn } from '@/ui/cn';
-import { dayHref, weekHref } from './address';
+import { dayHref, visitHref, weekHref } from './address';
 import { outsideHours, type AppointmentBlock, type CalendarDayView, type Span } from './day';
 import {
   cssVariables,
@@ -29,8 +29,8 @@ const DAY_IN_NAME = { weekday: 'long', day: 'numeric', month: 'long', timeZone: 
  * The calendar's week (E01-T07b, demo lines 284–314 and logic lines 1835–1845): Previous week, This
  * week and Next week, the week's days as the title, the filter's chips and Day | Week, the count of
  * the appointments and lanes shown, then a column per day shown on one hour axis, each with a lane
- * per provider drawn. A day's header counts what its Day view counts and opens it, and so does a
- * visit. No breaks, no "now" line and no booking here (D-128).
+ * per provider drawn. A day's header counts what its Day view counts and opens it; a visit opens its
+ * day with the visit's drawer (E01-T07c). No breaks, no "now" line and no booking here (D-128).
  *
  * Each day is the day view's own CalendarDayView: its blocks sit where the day view put them, and the
  * time outside its hours is worked out again over the week's grid, which can be wider than the day's.
@@ -273,10 +273,11 @@ function Lane({
 
 /**
  * A visit, compact: its patient's last name, in the day view's status look (cancelled and a no-show
- * on red and struck through, completed faded). Its link opens the visit's day (its drawer there is
- * E01-T07c's), never prefetched; it is named by its time, the patient's full name, the treatment and the status, and its
- * `title` shows the first three to a pointer. Its place is the day view's: its span, and its lane of
- * the column's lanes, which count the day view's breaks too, though the week draws none.
+ * on red and struck through, completed faded). Its link opens the visit's day with its drawer
+ * (E01-T07c), never prefetched; it is named by its time, the patient's full name, the treatment and
+ * the status, and its `title` shows the first three to a pointer. Its place is the day view's: its
+ * span, and its lane of the column's lanes, which count the day view's breaks too, though the week
+ * draws none.
  */
 function Visit({ block, day, grid }: { block: AppointmentBlock; day: CalendarDay; grid: Span }) {
   const t = useTranslations();
@@ -306,7 +307,7 @@ function Visit({ block, day, grid }: { block: AppointmentBlock; day: CalendarDay
       }}
     >
       <Link
-        href={dayHref(day)}
+        href={visitHref(day, block.id)}
         prefetch={false}
         aria-label={t('calendar.week.visit', {
           ...about,

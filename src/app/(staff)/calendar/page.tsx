@@ -4,7 +4,7 @@ import { currentStaff } from '@/app/_lib/auth';
 import { PageClinic } from '@/app/_lib/frame-clinic';
 import type { CalendarDay } from '@/lib/calendar-day';
 import { readCalendarDay, readCalendarWeek } from './actions';
-import { askedWeek } from './address';
+import { askedOpen, askedWeek } from './address';
 import { CalendarScreen } from './calendar-screen';
 import { CalendarViews } from './calendar-views';
 import { askedDay } from './day';
@@ -20,7 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
  * day its address names (`?day=YYYY-MM-DD`) or the clinic's today, read when the page is opened and on
  * each Previous and Next; the day again in the browser when the calendar is used (E01-T04b, D-108),
  * the week never. Each read checks calendar.manage itself (readCalendarDay, readCalendarWeek), and
- * gives the provider the member's membership is linked to, whose column the calendar opens on.
+ * gives the provider the member's membership is linked to, whose column the calendar opens on. A day's
+ * address may name a visit (`&open=`, E01-T07c: the week's link): the day screen opens its drawer
+ * when the day holds it. The week ignores it.
  *
  * The calendar keeps state in the browser made from the page's rows (the filter's choice, the day
  * read again), so it is keyed by the clinic the page was rendered for (D-098): a render in place for
@@ -37,7 +39,7 @@ export default async function CalendarPage({
   const day = askedDay(params?.day);
   const { ownProviderId, screen } = askedWeek(params?.view)
     ? await weekView(day)
-    : await dayView(day);
+    : await dayView(day, askedOpen(params?.open));
   return (
     <div className="motion-safe:animate-enter">
       <PageClinic clinicId={staff.clinic.clinicId} />
@@ -49,12 +51,12 @@ export default async function CalendarPage({
 }
 
 /** The day view's read, and its screen. */
-async function dayView(day: CalendarDay | null) {
+async function dayView(day: CalendarDay | null, open: string | null) {
   const read = await readCalendarDay.forPage({ day });
   if (!read.ok) throw new Error(`The calendar could not be read (${read.error.code}).`);
   return {
     ownProviderId: read.value.ownProviderId,
-    screen: <CalendarScreen initial={read.value} asked={day} />,
+    screen: <CalendarScreen initial={read.value} asked={day} open={open} />,
   };
 }
 

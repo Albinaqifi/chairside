@@ -367,7 +367,8 @@ describe('the grid and its visits', () => {
   it('a visit shows the last name; its link opens its day, named by time, name, treatment and status', () => {
     const column = dayColumns(html).get('2031-03-03') ?? '';
     const [link] = tags(column, 'a');
-    expect(link?.get('href')).toBe('/calendar?day=2031-03-03');
+    // The day and the visit to open there (E01-T07c); React writes the `&` as an entity.
+    expect(link?.get('href')).toBe(`/calendar?day=2031-03-03&amp;open=${rows[0]?.row.id}`);
     expect(link?.get('aria-label')).toBe('09:00, Ana Brezovska, Filling, Booked');
     expect(link?.get('title')).toBe('09:00 Ana Brezovska · Filling');
     const shown = [...column.matchAll(/<span class="([^"]*)">([^<]*)<\/span><\/a>/g)];
@@ -464,8 +465,8 @@ describe('a visit past midnight', () => {
     const name = '23:30, Ana Brezovska, Filling, Booked';
     // The grid runs the whole day, 00:00 to 24:00: 0.95 px a minute.
     expect(parts).toEqual([
-      ['/calendar?day=2031-03-03', name, 'top:1340.5px;height:26.5px'],
-      ['/calendar?day=2031-03-04', name, 'top:1px;height:26.5px'],
+      [`/calendar?day=2031-03-03&amp;open=${late.id}`, name, 'top:1340.5px;height:26.5px'],
+      [`/calendar?day=2031-03-04&amp;open=${late.id}`, name, 'top:1px;height:26.5px'],
     ]);
     expect(headers(html).map((found) => found.text.slice(11))).toEqual([
       '1 appointment',
