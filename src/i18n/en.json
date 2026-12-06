@@ -64,6 +64,22 @@
     "import": "Import patients",
     "settings": "Settings"
   },
+  "today": {
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "afternoon": "Good afternoon, {name}",
+      "evening": "Good evening, {name}"
+    },
+    "openCalendar": "Open calendar",
+    "title": "Today's appointments",
+    "titleOwn": "Your patients today",
+    "countConfirmed": "{count} confirmed",
+    "countBooked": "{count} booked",
+    "countCancelled": "{count} cancelled / no-show",
+    "empty": "No appointments today.",
+    "emptyOwn": "No appointments for you today.",
+    "treatmentAndNote": "{treatment} · {note}"
+  },
   "patients": {
     "count": "{count, plural, one {# patient} other {# patients}}",
     "countAndFirst": "{count, plural, one {# patient} other {# patients}} · showing the first {shown}",

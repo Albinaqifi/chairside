@@ -37,8 +37,9 @@ const TOUCHES = 3;
  * 2. Logs the seeded front desk in once, through the auth library's own route, and keeps the
  *    session for the accessibility and D-093 checks in every browser, on both servers; then the
  *    seeded owner, once, for the closed days' check (E01-T08c). J1 logs in itself. A run signs in at
- *    most eight times: these two, and J1's two in each of three browsers; the limit is ten a minute
- *    (D-064 point 5), counted in the run's fresh database.
+ *    most ten times: these two, J1's two in each of three browsers, and the dentist's and the
+ *    hygienist's once each in Chromium (today-tester.spec.ts, E01-T10); the limit is ten a minute
+ *    (D-064 point 5), counted in the run's fresh database. A new sign-in needs this count looked at.
  * 3. Opens /dev/components and Today on `next dev` with that session, so it compiles them before
  *    the tests ask, and brings back a page it answers 404 for (TOUCHES).
  */

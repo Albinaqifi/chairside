@@ -3,6 +3,7 @@ import messages from '@/i18n/en.json' with { type: 'json' };
 import { expectNoAxeViolations } from './axe.ts';
 import { demoForm } from './demo-form.ts';
 import { APP, DEV, SIGNED_OUT } from './servers.ts';
+import { GREETING } from './today-heading.ts';
 
 // The accessibility check (E00-T06b, D-100): WCAG 2.1 A and AA with axe-core, on the pages J1 visits
 // (the production build) and on /dev/components (next dev), as the seeded front desk whose session
@@ -68,7 +69,7 @@ test.describe('signed out', () => {
 
 test('Today has no WCAG 2.1 A or AA violation', async ({ page }) => {
   await page.goto(`${APP}/`);
-  await expect(page.getByRole('heading', { level: 1, name: messages.nav.today })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: GREETING })).toBeVisible();
   await expectNoAxeViolations(page);
 });
 
@@ -169,7 +170,7 @@ function heldFadeTests(): void {
 
   test('Today has no WCAG 2.1 A or AA violation once its fade has ended', async ({ page }) => {
     await page.goto(`${APP}/`);
-    await expect(page.getByRole('heading', { level: 1, name: messages.nav.today })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: GREETING })).toBeVisible();
     await expectEntryFadeHeld(page);
     await expectNoAxeViolations(page);
   });
