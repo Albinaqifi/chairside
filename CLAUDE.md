@@ -148,7 +148,8 @@ tests/e2e/            End-to-end journeys and checks in real browsers (Playwrigh
                       day's read held, crossing or failed, a blank day, a provider made inactive between two reads)
                       and Book next visit (the drawer on the patient, one booking, a double click, the keyboard; E01-T06h),
                       the week view (its days and counts against each day's, the filter shared with the day, the week navigation,
-                      a day and a visit opening the day, the keyboard; E01-T07b).
+                      a day header opening the day, a visit opening it with its drawer once per arrival, the keyboard,
+                      a double click; E01-T07b, E01-T07c).
 eslint-rules/         Our lint rules (module boundaries, server actions, database access, forms) and
                       the tests of all architecture rules.
 Dockerfile            The one image staging and production run (D-007, D-103): the web by default,
