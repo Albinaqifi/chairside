@@ -1420,7 +1420,7 @@ code by the estimates below, and E01-T06a to T06h came to 0.8 to 3 times theirs.
 
 ### E01-T07c · Calendar: a visit in the week opens its day with the drawer
 
-**Ready** (split from E01-T07b, whose build passed 350 lines before this part, D-128; refined in E01-T07b's Done pass, 2026-12-03, checked against `main` at `a2267a7`). About 60 lines of product code with comments: E01-T07b's builder built it once and it passed in three browsers, then took it out (`handoffs/E01-T07b.md`, "For E01-T07c"; in no commit).
+**Done** (merged by the owner, PR #116, 2026-12-04; about 55 lines of product code with comments against 60; two fix rounds, both a test only: the reviewer's double-click wait and the tester's WebKit prefetch errors; no product defect found; the owner tried it, all fine). (Split from E01-T07b, whose build passed 350 lines before this part, D-128; refined in E01-T07b's Done pass, 2026-12-03, checked against `main` at `a2267a7`.) E01-T07b's builder built it once and it passed in three browsers, then took it out (`handoffs/E01-T07b.md`, "For E01-T07c"; in no commit).
 
 - **Role:** builder · **Risk:** normal (screen code and one address parameter, looked up only among the visits the day's own read returned; no read, action, migration, policy, permission, link-token or consent change, so no area of `test-strategy.md`'s second-review table) · **Depends on:** E01-T07b (Done: the week), E01-T06b (Done: the appointment drawer)
 - **Read:** `scope` (Calendar: Week view) · `src/app/(staff)/calendar/page.tsx`, `address.ts` and its test, `calendar-screen.tsx` and its test, `week-calendar.tsx` (`Visit`) and the cases of `week-calendar.test.ts` that read a visit's `href`, `day.ts` (`visitById`), `appointment-drawer.tsx` (`focusBlock`, `onCloseAutoFocus`), `src/ui/double-click-guard.ts` (the comment) · `tests/e2e/calendar-week.spec.ts` · D-128 · `handoffs/E01-T07b.md` (the builder's "For E01-T07c")
@@ -2073,24 +2073,44 @@ working hours. Showing a break's overlap with the opening hours (the drawer alre
 
 ### E01-T10 · Today screen, first version
 
-- **Role:** builder · **Risk:** normal · **Depends on:** E01-T06, E01-T04b (the provider link)
-- **Read:** `scope` (Today) · `design-ref` (demo lines 62–137; logic 1783–1792)
+**Ready** (refined in E01-T07c's Done pass, 2026-12-06, checked against `main` at `f92e08c`). About 330 lines of product code with texts and comments (the pure rules ~70, the screen ~170, the page ~35, the read on use moved out of the calendar's screen into a hook both use ~25 net, the texts ~30). E01-T04 to E01-T07 came to 0.8 to 3 times their estimates: a builder who passes about 400 before the read on use stops, ships Today without it, and the architect writes it as E01-T10b in the Done pass (as E01-T07c came from E01-T07b, D-128).
 
-**Why.** The landing page: what does today look like?
+- **Role:** builder · **Risk:** normal (screen code over the calendar's own read: no new read, action, migration, policy, permission, link or consent change, so no area of `test-strategy.md`'s second-review table) · **Depends on:** E01-T04b (Done: the read and the member's provider), E01-T05a (Done: the booking drawer), E01-T06b … E01-T06h (Done: the appointment drawer)
+- **Read:** `scope` (Today; Navigation and roles) · `design-reference.md`'s Today row · demo lines 62–137 (the head, the counts and the list; not the money panel, the four tiles or the right-hand panels), 1783–1792 and 1810 · `src/app/(staff)/page.tsx` · `calendar/page.tsx`, `calendar-screen.tsx` (the read on use, the two drawers), `actions.ts` (`readCalendarDay`), `day.ts` (`CalendarDayView`, `AppointmentBlock`, `visitById`), `read-on-use.ts`, `now-line.ts` (`minuteInZone`), `appointment-drawer.tsx` (`PILL`), `new-appointment.tsx` (`NewAppointmentHandle`), `src/ui/badge.tsx` · `tests/e2e/j1.spec.ts`, `accessibility.spec.ts`, `tests/integration/staff-pages.test.ts`, `calendar-page.test.ts` · D-098, D-108
+
+**Why.** Today is the page every member lands on: what the day looks like, each visit one press from its drawer. It must say what the calendar says (`message`: a visit missed or counted wrongly is a wrong picture of the clinic's day), and a page the desk leaves open all day must not go stale (`speed`).
 
 **Do.**
-- Greeting by role and time of day, date, buttons (Open calendar, New appointment).
-- Today's appointments list: time, patient, treatment, provider, status pill; counts in the
-  header. A dentist sees their own patients (their provider as E01-T04b reads it). Clicking a row
-  opens the appointment drawer.
-- A layout slot for the right-hand panels that later epics add. **No fake panels.**
+- **No new read.** The page reads `readCalendarDay.forPage({ day: null })`, the calendar's own read: today in the clinic's zone, the member's provider (`ownProviderId`) and the treatment types (calendar.manage, which every role has; no audit row, a list is no record view, D-098). The list is the appointment blocks of `view.columns`, flattened and sorted by `startsAt`, then id, so it is the calendar's day by construction, a visit that began yesterday and runs past midnight included. A read answered `forbidden` (no role has it taken away today; `navigation.test.ts` has a role the code does not know, which sees only Today) shows the head and no list, not an error page; any other failure throws, as the calendar's page does.
+- **Who sees what** (owner, 2026-12-06). A dentist or a hygienist whose membership is linked to a provider (`ownProviderId` is not null) sees only that provider's visits, and the counts are of those; the owner, the front desk, and a dentist or hygienist linked to no provider see every provider's. Everyone's visits are in the calendar. A pure `visitsFor(view, role, ownProviderId)` in `src/app/(staff)/today.ts`, with its unit tests; the page passes `staff.clinic.role`.
+- **The head.** The date (`view.today` is a calendar date: formatted from `new Date('YYYY-MM-DD')` with `timeZone: 'UTC'`, no year, "Friday, September 25"; tested in a zone behind UTC) over an `h1` greeting: "Good morning, {name}" before 12:00, "Good afternoon" from 12:00, "Good evening" from 18:00, by the clinic's clock when the page is rendered (`minuteInZone(systemClock.now(), timeZone)`; a pure `greetingFor(minute)`, tested at 11:59, 12:00, 17:59, 18:00 and 00:00), {name} the member's name (`staff.user.name`, whole: the demo's "Dr." and first name are not data we have). The role shows in the list's title, not the greeting (a choice inside the task's words): "Today's appointments", and "Your patients today" for a member who sees only their own. Two buttons: **Open calendar**, a link to `/calendar`, and **New appointment** (below). **Start a visit is not built**: the visit wrap-up is E06-T03; the scope line stays ✅ for M6.
+- **The list**, in a section named by its title: a row for each visit with the time (24-hour, next-intl's formatter in the clinic's zone), the patient's full name, under it the treatment (`block.title`) and the staff note after " · " when there is one, the provider's colour dot and short name (`column.shortName`, `column.hue` as the calendar's chips), and the status pill (`Badge`; `PILL` in `appointment-drawer.tsx` moves to or is exported from one shared place, the only change to the drawer's file). A completed, cancelled or no-show row reads in the muted text colour, **never with `opacity`**: the demo's 0.55 fails the accessibility check's contrast rule (E00-T06b) on text. A row is a `<button type="button" data-appointment={id}>` (the drawer puts the focus back on `[data-appointment]` when it closes) named by time, full name, treatment, provider and status.
+- **The counts** in the list's header, of the list shown, each with its status dot: **N confirmed** (confirmed, arrived and completed, as the demo counts them), **N booked** (booked: not confirmed yet) and **N cancelled / no-show**. The demo's middle count is "no reply", which means a reminder went out and nobody answered; before E02 sends one, no visit has "no reply", so it says Booked until E02-T12 and E02-T13 give it that word (scope-v1 says so). All three show, 0 included. No percentages, no rates: no invented numbers.
+- **The drawer.** A press (click, Enter or Space) opens the appointment drawer, `AppointmentDrawer` as it is, from the screen's state: what is kept is the opened visit's id, and the visit shown is looked up in the held `view` in every column (`visitById`), so a status change's answer (`refresh()`) updates the pill, the buttons and the counts at once; a visit the day no longer holds (moved to another day, or gone after a read) closes it. Closing puts the focus on the row. `onMoved` has nothing to turn on here. Book next visit closes it and opens the booking drawer on the patient and the visit's provider, as the calendar's screen does.
+- **New appointment** is the calendar's `NewAppointment` (button and drawer), given `view`, `treatmentTypes` and `shown` (the ids of the columns the list shows: the member's own, or every column); its `ref` serves Book next visit. A booking for today is in the list at once (the booking's `refresh()`); one for another day, which the drawer's Day field allows, shows its toast and no row.
+- **A fresh list on use** (D-108), as the calendar's day: the window regains focus or becomes visible, or a pointer, a key or a touch on the page, reads again through `readCalendarDay` with `day: null` (so a page left open overnight shows the new day), at most every 30 seconds, never on a timer. The pattern is in `calendar-screen.tsx`; **move it into one hook that both screens use**, not a copy, without changing the day screen's behaviour or any of its tests. The head follows the read (`view.today`); the greeting is the page's render. A read that answers `clinic_changed` or fails shows the calendar's two notices (`calendar.clinicChanged`, `calendar.readFailed`).
+- **A slot for the panels later epics add:** the screen takes an optional `aside` (the demo's right-hand column); with none given, the list takes the full width. The page gives none. **No fake panels**: no stat tiles, no results panel, no "Needs a call", "Needs attention", "Aftercare to review", "Due for a visit", "Orthodontics" or "Unfinished treatment" (E02, E05, E06, v1.1).
+- **Empty:** no visits: "No appointments today." (or "No appointments for you today."). A closed day (`view.closed`) says so above the list with the day view's own texts, and still lists any visit it holds.
+- **The page's `h1` is now the greeting**, not "Today" (the demo's). Page title in the tab stays "Today · Chairside". The screen is a client component keyed by the page's clinic (`key={staff.clinic.clinicId}`, D-098) with `<PageClinic>`. Format times with `useFormatter` in the client component, not on the server (`staff-pages.test.ts` mocks `next-intl/server` with `getTranslations` and `getLocale` only).
+- **Texts** in `src/i18n/en.json` under `today`: the three greetings, the buttons, the two titles, the counts, the empty lines, a row's name. `calendar.appointment…` and `appointmentStatus…` keys are reused.
+- **Existing expectations that move, these and no other** (agent rule 8: the behaviour changes by this task): the three that look for an `h1` named "Today": `j1.spec.ts` (the front desk lands on Today) and the two Today cases of `accessibility.spec.ts`; they look for the `h1` greeting (a name starting "Good morning|afternoon|evening, ") instead. `staff-pages.test.ts` renders the page: its mock may need what the page now calls. Any other that would have to move is a stop.
 
-**Out of scope.** Results panel, needs a call, aftercare, due for a visit (later epics).
+**Out of scope.** Start a visit (E06-T03). The tiles and every panel above. A way for a dentist or hygienist to see everyone's visits from Today (the calendar has them). An end to "In the chair now" for a visit of an earlier day (D-126; Today lists today's visits only). A new read, action or module function; any change to the drawer beyond sharing `PILL`. The accessibility check with the drawer open on Today (E01-T11's). A read on a timer.
 
-**Acceptance.**
-- [ ] The list matches the calendar for the same day and role.
-- [ ] Counts are correct for the seeded day.
-- [ ] No invented numbers or placeholder panels are shown.
+**Acceptance.** Unit tests for `visitsFor`, the counts and `greetingFor`; a rendered test of the screen (as `day-calendar.test.ts`); integration tests of the page as `calendar-page.test.ts` does it; one e2e spec, `tests/e2e/today.spec.ts`, on the production build in all three browsers.
+- [ ] **The list is the calendar's day** (integration): a clinic with visits of several providers and every status, one that began yesterday and ends today and one of another day: the page's list holds the same ids as `readCalendarDay` for today's day, in start order; another clinic's visits never.
+- [ ] **Who sees what** (integration with a member of each role, and unit): the owner and the front desk see every provider's visits; a dentist and a hygienist linked to a provider see only theirs, and their counts are of those; a dentist linked to none sees all; the title is "Your patients today" only for the first.
+- [ ] **Counts** (unit and rendered): a seeded day with every status gives the three counts as above, 0 shown when none; they follow a status change at once.
+- [ ] **The head:** the greeting at the five edges above; the date in a zone behind UTC shows today, not the day before; Open calendar goes to `/calendar`.
+- [ ] **A row** opens the drawer with that visit by click, Enter and Space; a status change in it updates the row's pill and the counts without a reload; Escape or Close puts the focus on the row (after a change the first Escape goes to the toast, as in the calendar); a visit moved to another day closes the drawer and leaves the list; Book next visit opens the booking drawer on that patient.
+- [ ] **A double click on a row**, 80 and 250 ms between the presses: the drawer is open and no appointment is written or changed (the drawer's guard, as E01-T07c's case).
+- [ ] **New appointment** opens the booking drawer; a booking for today (on a day the clinic is closed or after hours, "Book anyway") is a row at once, and one for another day is a toast and no row.
+- [ ] **A fresh list on use:** a visit booked by another person (in the database, between two reads) shows after the next use at least 30 seconds after the last read, and not before, and none without use; the day screen's own cases still pass unchanged.
+- [ ] **Empty and closed:** no visits shows the empty line; a closed day says so; a read answered `forbidden` shows the head and no list.
+- [ ] **No invented numbers or panels:** the page holds the head, the counts and the list, and no other heading (a test says so); no `opacity` on a row's text.
+- [ ] **Keyboard and accessibility:** Tab reaches Open calendar, New appointment and each row in the page's order; the accessibility check (`accessibility.spec.ts`) passes on Today with a visit of every status in the list (the spec's own rows, below).
+- [ ] The e2e spec runs on rows of its own: today's seeded visits are there on a weekday and not on a weekend, so it adds its own as `calendar-week.spec.ts` does, finds them by their invented names, checks no count of the whole page (another spec may book on today meanwhile; the counts are the unit and rendered cases'), and removes its rows.
+- [ ] `pnpm check`, `pnpm build`, `pnpm test:e2e` (all three browsers) and `pnpm audit --prod` pass.
 
 ---
 
@@ -2105,7 +2125,8 @@ working hours. Showing a break's overlap with the opening hours (the drawer alre
   statuses there and finds each change on the day's grid (E01-T04a has no journey of its own,
   `slice`). The accessibility check (E00-T06b) on every page J2 opens, as on J1's, with the booking
   drawer open and its warning showing (E01-T05a … E01-T05d), with the Day field showing (E01-T06h), on
-  the week view (E01-T07b), and on Settings opened as its owner, each
+  the week view (E01-T07b) and the drawer a week visit opens (E01-T07c), on Today with its list showing a
+  visit of every status and its drawer open (E01-T10), and on Settings opened as its owner, each
   tab (E01-T08a … E01-T08c, E01-T09; `slice`), which J2's front desk cannot open: no E01 screen is in
   it yet (each E01 task left its own out).
 - Exploratory testing of the whole epic: wrong roles, the second clinic, double clicks,
@@ -2129,7 +2150,11 @@ working hours. Showing a break's overlap with the opening hours (the drawer alre
   once 30 seconds after the last read" (a response wait timed out). Run both 20 times in each of those
   browsers on a loaded machine; a real double send is a bug and a task, a wait that is too short is fixed in
   the test without loosening what it checks (rule 8).
-- **More timing failures since** (`slice`; the Discovered lines of 2026-10-30 to 2026-12-02). E01-T07a's, each
+- **More timing failures since** (`slice`; the Discovered lines of 2026-10-30 to 2026-12-03, E01-T07c's
+  included: `calendar.spec.ts` and three other specs book "the first patient by id", which can be another
+  spec's patient and lose its visit to that spec's cleanup: select a seeded patient by id; and the two WebKit
+  cases that fail in most full local runs, Escape after a refusal at `appointment-cancel-tester.spec.ts:124`
+  and `appointment-drawer.spec.ts:308`). E01-T07a's, each
   passing in a separate run: `provider-edit.spec.ts:304` in WebKit, often (80 and 250 ms: the row not inactive
   within 5 s), `provider-order.spec.ts:307` in WebKit (two actions for one double click) and
   `booking-day-tester.spec.ts:177` in Firefox. No local run of the three browsers by its tester was green as

@@ -27,8 +27,14 @@ Legend: ✅ in v1 as designed · ✏️ in v1 but changed · ⏳ later · ❌ no
 
 ## Today
 
-- ✅ Greeting, date, buttons (Open calendar, Start a visit, New appointment).
-- ✅ Today's appointments list with counts (confirmed / no reply / cancelled or no-show).
+- ✅ Greeting, date, buttons (Open calendar, Start a visit, New appointment). ✏️ Start a visit comes with the
+  visit wrap-up (M6, E06-T03); until then Today has Open calendar and New appointment. The greeting is by
+  the time of day with the member's name, not by role.
+- ✅ Today's appointments list with counts (confirmed / no reply / cancelled or no-show). ✏️ Until
+  reminders exist (E02) the middle count is **Booked** (not yet confirmed): "no reply" needs a reminder
+  that went unanswered (E02-T12, E02-T13). A press on a row opens the appointment drawer. ✏️ A dentist or
+  hygienist linked to a provider sees only their own visits; the owner and the front desk see everyone's
+  (owner, 2026-12-06; E01-T10).
 - ✅ "Needs a call": reminder sent, no reply. "Mark called" (stored as a task).
 - ✏️ **New panel "Needs attention"** (not in the demo): failed messages, invalid contact
   details, patient cancellations, change requests, booking requests, "to book" requests from
