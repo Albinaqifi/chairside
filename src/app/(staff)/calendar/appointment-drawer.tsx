@@ -17,7 +17,7 @@ import { CancelDialogContent } from './cancel-dialog';
 import type { AppointmentBlock, CalendarDayView, Column } from './day';
 
 /** The pill's variant for each status: the Badge names the no-show's with a hyphen. */
-const PILL: Record<AppointmentStatus, BadgeVariant> = {
+export const PILL: Record<AppointmentStatus, BadgeVariant> = {
   booked: 'booked',
   confirmed: 'confirmed',
   arrived: 'arrived',

@@ -3,12 +3,13 @@ import { SEED_PASSWORD, SEEDED_PEOPLE } from '@/db/seed/seeded';
 import messages from '@/i18n/en.json' with { type: 'json' };
 import { expectNoAxeViolations } from './axe.ts';
 import { APP, SIGNED_OUT } from './servers.ts';
+import { GREETING } from './today-heading.ts';
 
 // Journey J1 (test-strategy.md, E00-T06b) on the production build: log in, see Today, log out; a
 // wrong password is refused. J1 logs in itself, so it starts with no session. Its two sign-ins in
 // each browser count against the limit of ten a minute (global-setup.ts).
 
-const { login, logout, nav } = messages;
+const { login, logout } = messages;
 const frontDesk = SEEDED_PEOPLE.frontDesk.email;
 
 /**
@@ -57,7 +58,7 @@ test.describe('J1', () => {
 
     // Today: the seeded front desk is in one clinic, so no clinic picker comes first.
     await expect(page).toHaveURL(`${APP}/`);
-    await expect(page.getByRole('heading', { level: 1, name: nav.today })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: GREETING })).toBeVisible();
 
     // Log out: the sidebar's last item, reached with Tab.
     await tabTo(page, page.getByRole('button', { name: logout.button }));
